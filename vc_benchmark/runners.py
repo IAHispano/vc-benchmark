@@ -1,0 +1,240 @@
+"""Pluggable Voice Conversion model runners (CLI, HSVC, RVC, Passthrough, custom)."""
+
+import os
+import shlex
+import subprocess
+import tempfile
+import time
+from abc import ABC, abstractmethod
+from typing import Any, Dict, Optional
+
+import numpy as np
+import soundfile as sf
+import soxr
+import torch
+
+from vc_benchmark.corpora import BENCH_SR
+
+
+class VCRunner(ABC):
+    def __init__(self, name: str, cfg: Dict[str, Any], device: str = "cuda"):
+        self.name = name
+        self.cfg = cfg
+        self.device = device
+
+    def setup(self) -> None:
+        pass
+
+    def teardown(self) -> None:
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
+    @abstractmethod
+    def convert(
+        self,
+        wav_48k: np.ndarray,
+        sr: int = BENCH_SR,
+        target_speaker: Optional[str] = None,
+        target_ref_wav: Optional[np.ndarray] = None,
+        pitch_shift: float = 0.0,
+    ) -> np.ndarray:
+        pass
+
+    def convert_streaming(
+        self,
+        wav_48k: np.ndarray,
+        sr: int = BENCH_SR,
+        target_speaker: Optional[str] = None,
+        target_ref_wav: Optional[np.ndarray] = None,
+        pitch_shift: float = 0.0,
+        chunk_ms: int = 80,
+    ) -> Optional[Dict[str, Any]]:
+        return None
+
+    def metadata(self) -> Dict[str, Any]:
+        return {
+            "name": self.name,
+            "kind": self.cfg.get("kind", "unknown"),
+            "params_m": float(self.cfg.get("params_m", float("nan"))),
+            "fp16_mb": float(self.cfg.get("fp16_mb", float("nan"))),
+        }
+
+
+class CLIRunner(VCRunner):
+    """Run ANY external VC model via a command template with {input}, {output}, {ref}, {speaker}, {pitch}."""
+
+    def convert(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0):
+        cmd_tpl = self.cfg["cmd"]
+        with tempfile.TemporaryDirectory() as td:
+            in_p = os.path.join(td, "input.wav")
+            out_p = os.path.join(td, "output.wav")
+            ref_p = os.path.join(td, "ref.wav")
+            sf.write(in_p, wav_48k, sr)
+            if target_ref_wav is not None:
+                sf.write(ref_p, target_ref_wav, sr)
+            cmd_str = cmd_tpl.format(
+                input=shlex.quote(in_p),
+                output=shlex.quote(out_p),
+                ref=shlex.quote(ref_p),
+                speaker=shlex.quote(str(target_speaker or "")),
+                pitch=pitch_shift,
+            )
+            subprocess.check_call(cmd_str, shell=True)
+            out, out_sr = sf.read(out_p, dtype="float32")
+            if out.ndim > 1:
+                out = out.mean(axis=1)
+            if out_sr != BENCH_SR:
+                out = soxr.resample(out, out_sr, BENCH_SR, quality="HQ").astype(np.float32)
+            return np.clip(out, -1.0, 1.0).astype(np.float32)
+
+
+class PassthroughRunner(VCRunner):
+    def convert(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0):
+        return wav_48k.astype(np.float32).copy()
+
+    def metadata(self):
+        return {"name": self.name, "kind": "passthru", "params_m": 0.0, "fp16_mb": 0.0}
+
+
+class DegradedBaselineRunner(VCRunner):
+    def convert(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0):
+        rng = np.random.default_rng(12345)
+        noise_level = float(self.cfg.get("noise_level", 0.02))
+        return np.clip(wav_48k.astype(np.float32) + noise_level * rng.standard_normal(len(wav_48k)).astype(np.float32), -1.0, 1.0)
+
+    def metadata(self):
+        return {"name": self.name, "kind": "degraded_baseline", "params_m": 0.0, "fp16_mb": 0.0}
+
+
+class HSVCRunner(VCRunner):
+    def __init__(self, name: str, cfg: Dict[str, Any], device: str = "cuda"):
+        super().__init__(name, cfg, device)
+        self.pipe = None
+
+    def setup(self):
+        from backend.architectures.hsvc.pipeline import HSVCPipeline
+
+        self.pipe = HSVCPipeline(
+            model_path=self.cfg["model_path"],
+            device=self.device,
+            embedder_name=self.cfg.get("embedder", "contentvec"),
+            rmvpe_path=self.cfg.get("rmvpe_path", "models/predictors/rmvpe.pt"),
+            index_path=self.cfg.get("index_path"),
+            target_sr=self.cfg.get("target_sr"),
+            ref_encoder_path=self.cfg.get("ref_encoder_path"),
+        )
+
+    def teardown(self):
+        self.pipe = None
+        super().teardown()
+
+    def convert(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0):
+        spk = target_speaker if target_speaker is not None else self.cfg.get("speaker_id", 0)
+        use_ref = bool(self.cfg.get("use_ref_audio", False)) and (target_ref_wav is not None)
+        out = self.pipe.convert_array(
+            wav_48k,
+            orig_sr=sr,
+            speaker_id=spk,
+            pitch_shift=pitch_shift,
+            index_rate=float(self.cfg.get("index_rate", 0.0)),
+            noise_scale=float(self.cfg.get("noise_scale", 1.0)),
+            streaming=bool(self.cfg.get("streaming", False)),
+            chunk_frames=int(self.cfg.get("chunk_frames", 8)),
+            ref_audio=(target_ref_wav, sr) if use_ref else None,
+        )
+        if self.pipe.sr != BENCH_SR:
+            out = soxr.resample(out.astype(np.float32), self.pipe.sr, BENCH_SR, quality="HQ").astype(np.float32)
+        return np.clip(out, -1.0, 1.0).astype(np.float32)
+
+    def convert_streaming(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0, chunk_ms=80):
+        spk = target_speaker if target_speaker is not None else self.cfg.get("speaker_id", 0)
+        use_ref = bool(self.cfg.get("use_ref_audio", False)) and (target_ref_wav is not None)
+        ref_timbre = self.pipe.extract_reference_timbre((target_ref_wav, sr)) if use_ref else None
+        sid = 0 if ref_timbre is not None else self.pipe.resolve_speaker(spk)
+        content, f0, vuv, edb, hf = self.pipe.extract_features(wav_48k, sr)
+        if pitch_shift != 0.0:
+            f0 = np.where(f0 > 1.0, f0 * (2.0 ** (pitch_shift / 12.0)), 0.0)
+        chunk_frames = max(1, chunk_ms // 10)
+        streamer = self.pipe.streamer
+        streamer.reset()
+        outs, chunk_times_ms = [], []
+        for start in range(0, len(f0), chunk_frames):
+            end = min(len(f0), start + chunk_frames)
+            if self.device.startswith("cuda"):
+                torch.cuda.synchronize()
+            t0 = time.perf_counter()
+            y_chunk = streamer.step_features(content[start:end], f0[start:end], vuv[start:end], edb[start:end], hf[start:end], sid, ref_timbre=ref_timbre)
+            if self.device.startswith("cuda"):
+                torch.cuda.synchronize()
+            chunk_times_ms.append((time.perf_counter() - t0) * 1000.0)
+            outs.append(y_chunk)
+        return {"wav": np.concatenate(outs, axis=0) if outs else np.zeros(0, dtype=np.float32), "chunk_ms_list": chunk_times_ms}
+
+    def metadata(self):
+        params_m = sum(p.numel() for p in self.pipe.model.parameters()) / 1e6 if self.pipe is not None else float("nan")
+        fp16_mb = params_m * 2.0 if not np.isnan(params_m) else float("nan")
+        return {
+            "name": self.name,
+            "kind": "hsvc_stream" if self.cfg.get("streaming") else "hsvc",
+            "params_m": round(params_m, 2) if not np.isnan(params_m) else float("nan"),
+            "fp16_mb": round(fp16_mb, 1) if not np.isnan(fp16_mb) else float("nan"),
+        }
+
+
+class RVCRunner(VCRunner):
+    def __init__(self, name: str, cfg: Dict[str, Any], device: str = "cuda"):
+        super().__init__(name, cfg, device)
+        self.vc = None
+
+    def setup(self):
+        from backend.infer.infer import VoiceConverter
+        self.vc = VoiceConverter()
+        self.vc.get_vc(self.cfg["model_path"], sid=int(self.cfg.get("speaker_id", 0)))
+
+    def teardown(self):
+        self.vc = None
+        super().teardown()
+
+    def convert(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0):
+        with tempfile.TemporaryDirectory() as td:
+            in_p, out_p = os.path.join(td, "in.wav"), os.path.join(td, "out.wav")
+            sf.write(in_p, wav_48k, sr)
+            self.vc.convert_audio(
+                audio_input_path=in_p,
+                audio_output_path=out_p,
+                model_path=self.cfg["model_path"],
+                index_path=self.cfg.get("index_path", ""),
+                pitch=int(round(pitch_shift)),
+                f0_method=self.cfg.get("f0_method", "rmvpe"),
+                index_rate=float(self.cfg.get("index_rate", 0.0)),
+                volume_envelope=float(self.cfg.get("volume_envelope", 1.0)),
+                protect=float(self.cfg.get("protect", 0.5)),
+                split_audio=False,
+                f0_autotune=False,
+                clean_audio=False,
+                export_format="WAV",
+                embedder_model=self.cfg.get("embedder", "contentvec"),
+                sid=int(self.cfg.get("speaker_id", 0)),
+            )
+            out, out_sr = sf.read(out_p, dtype="float32")
+            if out.ndim > 1:
+                out = out.mean(axis=1)
+            if out_sr != BENCH_SR:
+                out = soxr.resample(out, out_sr, BENCH_SR, quality="HQ").astype(np.float32)
+            return np.clip(out, -1.0, 1.0).astype(np.float32)
+
+
+def build_runner(model_cfg: Dict[str, Any], device: str = "cuda") -> VCRunner:
+    kind = model_cfg["kind"].lower()
+    name = model_cfg["name"]
+    if kind == "cli":
+        return CLIRunner(name, model_cfg, device=device)
+    if kind == "hsvc":
+        return HSVCRunner(name, model_cfg, device=device)
+    if kind == "rvc":
+        return RVCRunner(name, model_cfg, device=device)
+    if kind == "passthru":
+        return PassthroughRunner(name, model_cfg, device=device)
+    if kind == "degraded_baseline":
+        return DegradedBaselineRunner(name, model_cfg, device=device)
+    raise ValueError(f"Unknown model runner kind: {kind}")

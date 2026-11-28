@@ -1,0 +1,180 @@
+"""Generate a publication-grade BENCHMARK.md leaderboard with bootstrap 95% CIs and Holm-Bonferroni significance."""
+
+import argparse
+import json
+import os
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
+
+import numpy as np
+
+from vc_benchmark.stats import bootstrap_ci, pairwise_significance
+
+
+def _fmt_ci(vals: List[float], fmt: str = ".1f", mult: float = 1.0) -> str:
+    m, lo, hi = bootstrap_ci(vals)
+    if np.isnan(m):
+        return "—"
+    hw = max(hi - m, m - lo) * mult
+    return f"{m * mult:{fmt}} ± {hw:{fmt}}"
+
+
+def _fmt_num(val: Optional[float], fmt: str = ".2f", suffix: str = "") -> str:
+    if val is None or (isinstance(val, float) and np.isnan(val)):
+        return "—"
+    return f"{val:{fmt}}{suffix}"
+
+
+def _load_jsonl(path: str) -> List[Dict[str, Any]]:
+    rows = []
+    if not os.path.exists(path):
+        return rows
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                rows.append(json.loads(line))
+    return rows
+
+
+def generate_report(results_dir: str, output_md: str) -> str:
+    acc_rows = _load_jsonl(os.path.join(results_dir, "accuracy_results.jsonl"))
+    stress_path = os.path.join(results_dir, "stress_results.json")
+    speed_path = os.path.join(results_dir, "speed_results.json")
+
+    stress_data = json.load(open(stress_path, encoding="utf-8")) if os.path.exists(stress_path) else {}
+    speed_data = json.load(open(speed_path, encoding="utf-8")) if os.path.exists(speed_path) else {}
+
+    models = sorted({r["model"] for r in acc_rows} | set(stress_data.keys()) | set(speed_data.get("models", {}).keys()))
+    corpora = sorted({r["corpus"] for r in acc_rows})
+    conditions = sorted({r["condition"] for r in acc_rows}, key=lambda c: (0 if c == "clean" else 1, c))
+
+    by_model: Dict[str, List[Dict[str, Any]]] = {m: [] for m in models}
+    for r in acc_rows:
+        by_model[r["model"]].append(r)
+
+    paired_vc: Dict[str, Dict[str, float]] = {m: {} for m in models}
+    for r in acc_rows:
+        item_key = f"{r['clip_id']}|{r['condition']}|{r['target_speaker']}"
+        paired_vc[r["model"]][item_key] = float(r.get("vc_score", float("nan")))
+    sig = pairwise_significance(paired_vc, alpha=0.05, higher_is_better=True)
+
+    def _sort_key(m: str) -> float:
+        vals = [r["vc_score"] for r in by_model[m] if not np.isnan(r.get("vc_score", float("nan")))]
+        return float(np.mean(vals)) if vals else -1e9
+
+    models_ranked = sorted(models, key=_sort_key, reverse=True)
+
+    lines: List[str] = []
+    lines.append("# Voice Conversion Benchmark Report (`vc-benchmark`)\n")
+    lines.append(
+        f"_Generated {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')} — "
+        f"{len(models_ranked)} models · {len(corpora)} corpora · {len(conditions)} acoustic conditions · "
+        f"{len(acc_rows)} total evaluations._\n"
+    )
+    if speed_data.get("hardware"):
+        hw = speed_data["hardware"]
+        lines.append(
+            f"**Hardware**: `{hw.get('device')}` | GPU: `{hw.get('gpu')}` | "
+            f"CPU: `{hw.get('cpu')}` (threads={hw.get('threads')}) | PyTorch `{hw.get('torch')}`\n"
+        )
+
+    lines.append("## 1. Overall Leaderboard (All Corpora & Conditions)\n")
+    lines.append(
+        "_Confidence intervals are 95% non-parametric bootstrap (`1,000` resamples). "
+        "`Beats / Loses / Undet.` are pairwise two-sided Wilcoxon signed-rank tests with Holm-Bonferroni correction (`α = 0.05`)._\n"
+    )
+    lines.append(
+        "| Model | VC Score ↑ | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |"
+    )
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    for m in models_ranked:
+        rs = by_model[m]
+        st = sig.get(m, {"beats": 0, "loses": 0, "undetermined": 0})
+        lines.append(
+            f"| **{m}** "
+            f"| {_fmt_ci([r['vc_score'] for r in rs], '.1f')} "
+            f"| {st['beats']} | {st['loses']} | {st['undetermined']} "
+            f"| {_fmt_ci([r['contentvec_sim'] for r in rs], '.3f')} "
+            f"| {_fmt_ci([r['pitch_f1_50c'] for r in rs], '.3f')} "
+            f"| {_fmt_ci([r['f0_cents_med'] for r in rs], '.1f')} "
+            f"| {_fmt_ci([r['rms_corr'] for r in rs], '.3f')} "
+            f"| {_fmt_ci([r['sv_target'] for r in rs], '.3f')} "
+            f"| {_fmt_ci([r['sv_shift'] for r in rs], '+.3f')} |"
+        )
+    lines.append("")
+
+    if conditions:
+        lines.append("## 2. Clean vs. Degraded Robustness (VC Score ↑)\n")
+        header = "| Model | " + " | ".join(conditions) + " |"
+        sep = "|---|" + "|".join(["---:"] * len(conditions)) + "|"
+        lines.append(header)
+        lines.append(sep)
+        for m in models_ranked:
+            cells = []
+            for c in conditions:
+                vals = [r["vc_score"] for r in by_model[m] if r["condition"] == c]
+                cells.append(_fmt_ci(vals, ".1f"))
+            lines.append(f"| **{m}** | " + " | ".join(cells) + " |")
+        lines.append("")
+
+    if corpora:
+        lines.append("## 3. Per-Corpus Unseen Breakdown (Clean Condition, VC Score ↑)\n")
+        header = "| Model | " + " | ".join(corpora) + " |"
+        sep = "|---|" + "|".join(["---:"] * len(corpora)) + "|"
+        lines.append(header)
+        lines.append(sep)
+        for m in models_ranked:
+            cells = []
+            for corp in corpora:
+                vals = [r["vc_score"] for r in by_model[m] if r["corpus"] == corp and r["condition"] == "clean"]
+                if not vals:
+                    vals = [r["vc_score"] for r in by_model[m] if r["corpus"] == corp]
+                cells.append(_fmt_ci(vals, ".1f"))
+            lines.append(f"| **{m}** | " + " | ".join(cells) + " |")
+        lines.append("")
+
+    lines.append("## 4. Acoustic Stress Probes, Footprint & Realtime Latency\n")
+    lines.append(
+        "| Model | Params (M) | FP16 (MB) | Silence Floor (dBFS ↓) | 200Hz Comb (dB ↓) | HF 8-20kHz (dB ↑) | Offline Speed (xRT ↑) | 80ms Chunk p50 / p95 (ms ↓) | Peak VRAM (MB ↓) |"
+    )
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    sp_models = speed_data.get("models", {})
+    for m in models_ranked:
+        sd = stress_data.get(m, {})
+        sp = sp_models.get(m, {})
+        meta = sp.get("meta") or sd.get("meta") or {}
+        st_info = sp.get("streaming")
+        stream_str = f"{st_info['p50_ms']:.1f} / {st_info['p95_ms']:.1f}" if st_info else "—"
+        xrt_str = f"{sp['offline_xrt_med']:.1f} ± {sp['offline_xrt_mad']:.1f}×" if "offline_xrt_med" in sp else "—"
+        lines.append(
+            f"| **{m}** "
+            f"| {_fmt_num(meta.get('params_m'), '.2f')} "
+            f"| {_fmt_num(meta.get('fp16_mb'), '.1f')} "
+            f"| {_fmt_num(sd.get('silence_floor_dbfs'), '.1f')} "
+            f"| {_fmt_num(sd.get('sweep_comb_200hz_db'), '.2f')} "
+            f"| {_fmt_num(sd.get('sweep_hf_ratio_db'), '.1f')} "
+            f"| {xrt_str} "
+            f"| {stream_str} "
+            f"| {_fmt_num(sp.get('peak_vram_mb'), '.0f')} |"
+        )
+    lines.append("")
+
+    md_text = "\n".join(lines)
+    os.makedirs(os.path.dirname(os.path.abspath(output_md)), exist_ok=True)
+    with open(output_md, "w", encoding="utf-8") as f:
+        f.write(md_text)
+    print(f"[vc-benchmark] Wrote report -> {output_md}")
+    return output_md
+
+
+def main(argv: Optional[List[str]] = None) -> None:
+    ap = argparse.ArgumentParser(description="Generate BENCHMARK.md from vc-benchmark results.")
+    ap.add_argument("--results-dir", type=str, default="results")
+    ap.add_argument("--output", type=str, default="BENCHMARK.md")
+    args = ap.parse_args(argv)
+    generate_report(args.results_dir, args.output)
+
+
+if __name__ == "__main__":
+    main()

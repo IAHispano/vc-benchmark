@@ -1,0 +1,142 @@
+"""CPU-only unit and end-to-end tests for vc-benchmark (zero GPU usage)."""
+
+import os
+import sys
+import tempfile
+
+import numpy as np
+import soundfile as sf
+
+from vc_benchmark.corpora import (
+    ALL_CONDITIONS,
+    BENCH_SR,
+    apply_condition,
+    load_corpora_from_folder,
+    make_log_sweep_stress,
+    make_silence_stress,
+    make_synthetic_benchmark_suite,
+)
+from vc_benchmark.metrics import (
+    comb_200hz_prominence_db,
+    composite_vc_score,
+    hf_bandwidth_ratio_db,
+    pitch_f1_and_cents,
+    rms_dynamics_corr,
+    silence_floor_dbfs,
+)
+from vc_benchmark.report import generate_report
+from vc_benchmark.run import run_benchmark
+from vc_benchmark.runners import CLIRunner
+from vc_benchmark.speed import run_speed_benchmark
+from vc_benchmark.stats import bootstrap_ci, pairwise_significance
+
+
+def test_conditions_deterministic():
+    w = make_log_sweep_stress(1.0, sr=BENCH_SR)
+    for cond in ALL_CONDITIONS:
+        a = apply_condition(w, cond, clip_id="clip_01", sr=BENCH_SR)
+        b = apply_condition(w, cond, clip_id="clip_01", sr=BENCH_SR)
+        assert a.shape == w.shape and np.allclose(a, b, atol=1e-6)
+        assert np.isfinite(a).all()
+
+
+def test_acoustic_metrics():
+    sil = make_silence_stress(1.0, sr=BENCH_SR)
+    assert silence_floor_dbfs(sil) <= -110.0
+
+    swp = make_log_sweep_stress(2.0, sr=BENCH_SR)
+    assert rms_dynamics_corr(swp, swp, sr=BENCH_SR) > 0.99
+    assert abs(comb_200hz_prominence_db(swp, sr=BENCH_SR)) < 3.0
+    assert np.isfinite(hf_bandwidth_ratio_db(swp, sr=BENCH_SR))
+
+    f0_ref = np.array([0.0, 220.0, 220.0, 440.0, 440.0], dtype=np.float32)
+    f0_est = np.array([0.0, 221.0, 219.0, 441.0, 439.0], dtype=np.float32)
+    pm = pitch_f1_and_cents(f0_ref, f0_est)
+    assert pm["pitch_f1_50c"] == 1.0 and pm["f0_cents_med"] < 10.0
+
+    score = composite_vc_score({"contentvec_sim": 0.95, "pitch_f1_50c": 0.98, "rms_corr": 0.97, "sv_target": 0.85})
+    assert 80.0 < score <= 100.0
+
+
+def test_stats():
+    m, lo, hi = bootstrap_ci([80.0, 82.0, 84.0, 86.0, 88.0], n_resamples=500, seed=42)
+    assert lo <= m <= hi and abs(m - 84.0) < 1e-6
+
+    rng = np.random.default_rng(0)
+    keys = [f"k{i}" for i in range(25)]
+    scores = {
+        "A_best": {k: float(90.0 + rng.normal(0, 1.0)) for k in keys},
+        "B_mid": {k: float(78.0 + rng.normal(0, 1.0)) for k in keys},
+        "C_low": {k: float(65.0 + rng.normal(0, 1.0)) for k in keys},
+    }
+    sig = pairwise_significance(scores, alpha=0.05)
+    assert sig["A_best"]["beats"] == 2 and sig["A_best"]["loses"] == 0
+    assert sig["C_low"]["loses"] == 2 and sig["C_low"]["beats"] == 0
+
+
+def test_cli_runner_and_folder_loader():
+    with tempfile.TemporaryDirectory() as td:
+        cdir = os.path.join(td, "corpus_a")
+        os.makedirs(cdir, exist_ok=True)
+        wav = make_log_sweep_stress(1.0, sr=BENCH_SR)
+        sf.write(os.path.join(cdir, "sample1.wav"), wav, BENCH_SR)
+
+        clips = load_corpora_from_folder(td, clips_per_corpus=5)
+        assert len(clips) == 1 and clips[0].corpus == "corpus_a"
+
+        # Test CLIRunner using a portable python one-liner that scales waveform by 0.5
+        cmd = (
+            f"{sys.executable} -c "
+            "\"import sys, soundfile as sf; w, sr = sf.read(sys.argv[1]); sf.write(sys.argv[2], w * 0.5, sr)\" "
+            "{input} {output}"
+        )
+        runner = CLIRunner("CLI Half-Gain", {"kind": "cli", "cmd": cmd}, device="cpu")
+        out = runner.convert(wav, sr=BENCH_SR)
+        assert len(out) == len(wav)
+        assert np.allclose(out, wav * 0.5, atol=1e-3)
+
+
+def test_end_to_end_synthetic_pipeline():
+    with tempfile.TemporaryDirectory() as td:
+        synth_dir = os.path.join(td, "audio")
+        res_dir = os.path.join(td, "results")
+        clips, ref_paths = make_synthetic_benchmark_suite(synth_dir, clips_per_corpus=4)
+        cmd = (
+            f"{sys.executable} -c "
+            "\"import sys, soundfile as sf; w, sr = sf.read(sys.argv[1]); sf.write(sys.argv[2], w, sr)\" "
+            "{input} {output}"
+        )
+        cfg = {
+            "conditions": ["clean", "noisy_snr15"],
+            "models": [
+                {"name": "Passthrough (Oracle)", "kind": "passthru", "targets": ["synth_tgt_0"]},
+                {"name": "CLI Copy Model", "kind": "cli", "cmd": cmd, "params_m": 12.3, "fp16_mb": 24.6, "targets": ["synth_tgt_0"]},
+                {"name": "Heavy Noise Baseline", "kind": "degraded_baseline", "noise_level": 0.12, "targets": ["synth_tgt_0"]},
+            ],
+        }
+        run_benchmark(
+            cfg=cfg,
+            results_dir=res_dir,
+            device="cpu",
+            clips=clips,
+            target_refs={},
+            enable_contentvec=False,
+            enable_rmvpe=False,
+            enable_wavlm_sv=False,
+            resume=False,
+        )
+        run_speed_benchmark(cfg=cfg, results_dir=res_dir, device="cpu", rounds=2, duration_sec=1.0, threads=1)
+        md_path = os.path.join(td, "BENCHMARK.md")
+        generate_report(res_dir, md_path)
+        text = open(md_path, encoding="utf-8").read()
+        assert "CLI Copy Model" in text and "Heavy Noise Baseline" in text
+        assert "## 1. Overall Leaderboard" in text and "## 4. Acoustic Stress Probes" in text
+
+
+if __name__ == "__main__":
+    test_conditions_deterministic()
+    test_acoustic_metrics()
+    test_stats()
+    test_cli_runner_and_folder_loader()
+    test_end_to_end_synthetic_pipeline()
+    print("ALL vc-benchmark CPU TESTS PASSED!")

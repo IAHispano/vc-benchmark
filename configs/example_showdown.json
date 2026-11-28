@@ -1,0 +1,57 @@
+{
+  "description": "Example multi-architecture VC benchmark config showing HSVC, RVC v2, and external CLI models (Seed-VC / FreeVC / So-VITS-SVC / OpenVoice).",
+  "manifest_path": "path/to/manifest.json",
+  "clips_per_corpus": 6,
+  "conditions": [
+    "clean",
+    "noisy_snr15",
+    "reverb_room",
+    "mic_bandlimit",
+    "quiet_m12db"
+  ],
+  "corpora": [
+    "unseen_vctk",
+    "unseen_ears_speech",
+    "unseen_ears_whisper",
+    "unseen_ears_shout",
+    "unseen_spanish",
+    "unseen_uk",
+    "unseen_gtsinger",
+    "unseen_m4singer",
+    "unseen_vocalset"
+  ],
+  "target_refs": {
+    "target_male_a": "path/to/refs/target_male_a.flac",
+    "target_female_a": "path/to/refs/target_female_a.flac"
+  },
+  "models": [
+    {
+      "name": "HSVC-Base-48k v2 (150k)",
+      "kind": "hsvc",
+      "model_path": "models/pretraineds/hsvc/hsvc_base_48k_v2.pth",
+      "streaming": false,
+      "targets": ["target_male_a", "target_female_a"]
+    },
+    {
+      "name": "HSVC-Base-48k v2 (Stream 80ms)",
+      "kind": "hsvc",
+      "model_path": "models/pretraineds/hsvc/hsvc_base_48k_v2.pth",
+      "streaming": true,
+      "chunk_frames": 8,
+      "targets": ["target_male_a", "target_female_a"]
+    },
+    {
+      "name": "External CLI VC Model (Example)",
+      "kind": "cli",
+      "cmd": "python /path/to/external_vc/infer.py --src {input} --ref {ref} --out {output} --pitch {pitch}",
+      "params_m": 45.0,
+      "fp16_mb": 90.0,
+      "targets": ["target_male_a", "target_female_a"]
+    },
+    {
+      "name": "Passthrough (Oracle)",
+      "kind": "passthru",
+      "targets": ["target_male_a"]
+    }
+  ]
+}
