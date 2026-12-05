@@ -137,6 +137,7 @@ class MetricEvaluator:
         enable_wavlm_sv: bool = True,
         contentvec_repo: str = "lengyue233/content-vec-best",
         rmvpe_path: str = "models/predictors/rmvpe.pt",
+        wavlm_revision: Optional[str] = None,
     ):
         self.device = device
         self.enable_contentvec = enable_contentvec
@@ -144,6 +145,7 @@ class MetricEvaluator:
         self.enable_wavlm_sv = enable_wavlm_sv
         self.contentvec_repo = contentvec_repo
         self.rmvpe_path = rmvpe_path
+        self.wavlm_revision = wavlm_revision
         self._cv = None
         self._f0_backend = None
         self._sv = None
@@ -180,7 +182,7 @@ class MetricEvaluator:
     def _get_sv(self):
         if self._sv is None and self.enable_wavlm_sv:
             from transformers import WavLMForXVector
-            self._sv = WavLMForXVector.from_pretrained("microsoft/wavlm-base-plus-sv").to(self.device).eval()
+            self._sv = WavLMForXVector.from_pretrained("microsoft/wavlm-base-plus-sv", revision=self.wavlm_revision).to(self.device).eval()
         return self._sv
 
     def _to_16k(self, wav: np.ndarray, sr: int) -> np.ndarray:
@@ -192,7 +194,7 @@ class MetricEvaluator:
     def extract_f0(self, wav: np.ndarray, sr: int = BENCH_SR) -> np.ndarray:
         fb = self._get_f0()
         if not fb or fb[1] is None:
-            return np.zeros(max(1, len(wav) // max(1, sr // 100)), dtype=np.float32)
+            return np.empty(0, dtype=np.float32)
         kind, model = fb
         w16 = self._to_16k(wav, sr)
         if kind == "rmvpe":

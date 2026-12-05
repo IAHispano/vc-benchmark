@@ -1,0 +1,23 @@
+{
+  "name": "Diagnostic calibration",
+  "reference_scope": "Generated signals with known notes and exact silence intervals.",
+  "seed": 2026,
+  "models": [
+    {"id": "copy", "name": "Pass-through", "kind": "passthru"},
+    {"id": "noisy", "name": "Noise control", "kind": "degraded_baseline", "noise_level": 0.02}
+  ],
+  "cases": [
+    {
+      "id": "register-ladder",
+      "label": "110 to 1,200 Hz register ladder",
+      "construct": "pitch_probe",
+      "listen_for": "Check the last two notes for downward jumps, missing harmonics or interrupted voicing."
+    },
+    {
+      "id": "digital-silence",
+      "label": "Digital silence",
+      "construct": "silence",
+      "listen_for": "Listen for hiss, periodic buzz and isolated bursts."
+    }
+  ]
+}

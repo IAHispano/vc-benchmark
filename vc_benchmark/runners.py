@@ -64,7 +64,6 @@ class CLIRunner(VCRunner):
     """Run ANY external VC model via a command template with {input}, {output}, {ref}, {speaker}, {pitch}."""
 
     def convert(self, wav_48k, sr=BENCH_SR, target_speaker=None, target_ref_wav=None, pitch_shift=0.0):
-        cmd_tpl = self.cfg["cmd"]
         with tempfile.TemporaryDirectory() as td:
             in_p = os.path.join(td, "input.wav")
             out_p = os.path.join(td, "output.wav")
@@ -72,14 +71,21 @@ class CLIRunner(VCRunner):
             sf.write(in_p, wav_48k, sr)
             if target_ref_wav is not None:
                 sf.write(ref_p, target_ref_wav, sr)
-            cmd_str = cmd_tpl.format(
-                input=shlex.quote(in_p),
-                output=shlex.quote(out_p),
-                ref=shlex.quote(ref_p),
-                speaker=shlex.quote(str(target_speaker or "")),
-                pitch=pitch_shift,
-            )
-            subprocess.check_call(cmd_str, shell=True)
+            values = {
+                "input": in_p, "output": out_p, "ref": ref_p,
+                "speaker": "" if target_speaker is None else str(target_speaker),
+                "pitch": pitch_shift,
+            }
+            if "args" in self.cfg:
+                command = [part.format(**values) for part in self.cfg["args"]]
+                shell = False
+            else:
+                quoted = {key: shlex.quote(value) if isinstance(value, str) else value
+                          for key, value in values.items()}
+                command = self.cfg["cmd"].format(**quoted)
+                shell = True
+            subprocess.run(command, shell=shell, cwd=self.cfg.get("cwd"),
+                           timeout=self.cfg.get("timeout_sec"), check=True)
             out, out_sr = sf.read(out_p, dtype="float32")
             if out.ndim > 1:
                 out = out.mean(axis=1)
@@ -112,7 +118,12 @@ class HSVCRunner(VCRunner):
         self.pipe = None
 
     def setup(self):
-        from backend.architectures.hsvc.pipeline import HSVCPipeline
+        try:
+            from hsvc import HSVCPipeline
+        except ModuleNotFoundError as error:
+            if error.name != "hsvc":
+                raise
+            from backend.architectures.hsvc.pipeline import HSVCPipeline
 
         self.pipe = HSVCPipeline(
             model_path=self.cfg["model_path"],
@@ -218,9 +229,12 @@ class RVCRunner(VCRunner):
     def setup(self):
         from backend.infer.infer import VoiceConverter
         self.vc = VoiceConverter()
+        self.vc.config.device = self.device
         self.vc.get_vc(self.cfg["model_path"], sid=int(self.cfg.get("speaker_id", 0)))
 
     def teardown(self):
+        if self.vc is not None and self.vc.net_g is not None:
+            self.vc.cleanup_model()
         self.vc = None
         super().teardown()
 
@@ -243,7 +257,7 @@ class RVCRunner(VCRunner):
                 clean_audio=False,
                 export_format="WAV",
                 embedder_model=self.cfg.get("embedder", "contentvec"),
-                sid=int(self.cfg.get("speaker_id", 0)),
+                sid=int(target_speaker) if isinstance(target_speaker, int) else int(self.cfg.get("speaker_id", 0)),
             )
             out, out_sr = sf.read(out_p, dtype="float32")
             if out.ndim > 1:

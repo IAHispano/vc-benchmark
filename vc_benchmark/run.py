@@ -273,6 +273,18 @@ def main(argv: Optional[List[str]] = None) -> None:
     elif args.config:
         with open(args.config, encoding="utf-8") as f:
             cfg = json.load(f)
+        if "cases" in cfg:
+            from vc_benchmark.diagnostics import run_diagnostics
+
+            if args.folder or args.manifest or args.conditions or args.clips_per_corpus is not None:
+                ap.error("Set cases and conditions in the diagnostic config.")
+            failures = run_diagnostics(
+                cfg, args.config, args.results_dir, args.device,
+                contentvec=not args.no_contentvec, wavlm=not args.no_wavlm_sv,
+            )
+            if failures:
+                sys.exit(1)
+            return
         if args.folder:
             cfg["folder_path"] = args.folder
         if args.manifest:

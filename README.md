@@ -81,3 +81,54 @@ Or subclass `VCRunner` in `vc_benchmark/runners.py` for direct in-process GPU in
 ## Leaderboard
 
 See [`BENCHMARK.md`](./BENCHMARK.md) for the full auto-generated leaderboard, clean-vs-degraded robustness matrix, per-corpus breakdown, and acoustic stress / latency tables.
+
+## Diagnostic audio bank and HTML reports
+
+Use a case manifest to compare the same clips, target voices and pitch shifts across converters. The report opens locally in a browser and includes paired charts, a domain filter, time-preserving track switching, aligned waveforms and spectrograms, and raw scores. It has no server or CDN dependency.
+
+```bash
+uv sync --extra diagnostics
+uv run vc-bench-run --config configs/diagnostics_smoke.json --device cpu \
+  --no-contentvec --no-wavlm-sv --results-dir results/calibration
+uv run vc-bench-report --format html --results-dir results/calibration
+```
+
+Open `results/calibration/index.html`. The two included controls use digital silence and tones at 110, 440, 880 and 1,200 Hz. The copy and noise baselines check the measurement pipeline. Share the results directory as a unit so the relative audio and plot links keep working.
+
+For a real bank, copy [the case manifest](configs/diagnostics_smoke.json) and add a fixed set of recorded clips. All audio paths are relative to the manifest unless absolute. The suite reads formats supported by SoundFile. Decode other formats to lossless WAV before adding them.
+
+| Case | What to include | What to check |
+| --- | --- | --- |
+| High register | Soprano or falsetto with notes above 700 Hz | Pitch within 50 cents, octave errors, subharmonic energy |
+| Expressive singing | Sustained vowels, vibrato, fast runs, breath and belt | F0 trace, timing and dropouts, harmonic structure |
+| Speech | Low and high voices, several languages and accents, fast consonants | Target similarity, content, dynamics, optional ASR |
+| Whisper | Held-out whisper with `"score_pitch": false` | Spurious voicing by ear, dropouts, content and noise |
+| Pauses | Clean voice clip with `"construct": "pauses"` | Hiss, buzz, leaks and missing syllables at boundaries |
+| Recording conditions | Matched clean and converted variants using `"condition"` | Robustness to noise, room reverb, band-limiting and low gain |
+| Long clip | Dry speech or vocals through a full phrase or passage | Interruptions, duration drift and long-context consistency |
+
+Example recorded case:
+
+```json
+{
+  "id": "soprano-run",
+  "label": "Soprano run",
+  "source": "audio/soprano.wav",
+  "domain": "singing",
+  "source_split": "held-out",
+  "start_sec": 3.2,
+  "end_sec": 15.8,
+  "pitch_shift": 0,
+  "listen_for": "Compare the three high notes and the release of the final vowel."
+}
+```
+
+Use `intervals` for known silence ranges as `[[start_seconds, end_seconds], ...]` on the converter input timeline. For an already-prepared degraded input, a `clean_source` WAV of the same duration provides the scoring reference. A case can override `target` and the displayed `primary` metric keys. Supply `target_refs` as a mapping from target name to one or more enrollment recordings. Optionally supply separate `conditioning_refs` by target for reference-based models. Use separate enrollment and conditioning recordings for one-shot evaluations.
+
+Each model needs a stable `id`, a display `name` and a runner `kind`. Set `speaker_map` when models use different internal IDs for the same target voice. An external CLI may use `args` (an argument array with `{input}`, `{output}`, `{ref}`, `{speaker}` and `{pitch}` placeholders), `cwd` and `timeout_sec`. The legacy shell `cmd` remains supported. Run trusted manifests only. To compare existing audio, use `"kind": "rendered"` with an `outputs` mapping from case IDs to converted files. Rendered audio receives quality scores without a runtime measurement.
+
+Install `--extra metrics` to enable ContentVec and WavLM, or use the disable flags above. Supply `wavlm_revision` to pin the speaker evaluator. Install `--extra asr` and add an `asr` object with a faster-whisper `model` and optional `revision` to score speech cases with a `language`. If a case has a human `transcript`, ASR measures its word error rate against that text. Otherwise the source ASR transcript is the proxy. Use word-based scores for languages with suitable word segmentation.
+
+The focused run records file hashes, evaluator settings, per-case errors and completion state in `diagnostics.json`. Use a separate results directory per run. Charts aggregate only cases scored by every compared model and show the paired case count. Missing pitch, silence coverage and conversion failures are visible in the case data. Source split labels come from the manifest, so document and verify that recordings are held out before drawing general conclusions.
+
+The same report command also accepts the existing matrix results directory and charts its paired scores, condition breakdown and speed measurements. The Markdown leaderboard remains available for the full statistical tables.

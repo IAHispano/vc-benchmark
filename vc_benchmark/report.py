@@ -169,11 +169,18 @@ def generate_report(results_dir: str, output_md: str) -> str:
 
 
 def main(argv: Optional[List[str]] = None) -> None:
-    ap = argparse.ArgumentParser(description="Generate BENCHMARK.md from vc-benchmark results.")
+    ap = argparse.ArgumentParser(description="Generate a Markdown leaderboard or offline HTML report.")
     ap.add_argument("--results-dir", type=str, default="results")
-    ap.add_argument("--output", type=str, default="BENCHMARK.md")
+    ap.add_argument("--output", type=str)
+    ap.add_argument("--format", choices=("markdown", "html"))
     args = ap.parse_args(argv)
-    generate_report(args.results_dir, args.output)
+    html = args.format == "html" or (args.format is None and (args.output or "").lower().endswith(".html"))
+    if html:
+        from vc_benchmark.html_report import generate_html
+
+        generate_html(args.results_dir, args.output or os.path.join(args.results_dir, "index.html"))
+    else:
+        generate_report(args.results_dir, args.output or "BENCHMARK.md")
 
 
 if __name__ == "__main__":
