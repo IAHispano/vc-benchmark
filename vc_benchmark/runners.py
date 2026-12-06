@@ -125,10 +125,14 @@ class HSVCRunner(VCRunner):
                 raise
             from backend.architectures.hsvc.pipeline import HSVCPipeline
 
+        embedder = self.cfg.get("embedder", "contentvec")
+        local_contentvec = os.path.join("models", "embedders", "contentvec")
+        if embedder == "contentvec" and os.path.isdir(local_contentvec):
+            embedder = local_contentvec
         self.pipe = HSVCPipeline(
             model_path=self.cfg["model_path"],
             device=self.device,
-            embedder_name=self.cfg.get("embedder", "contentvec"),
+            embedder_name=embedder,
             rmvpe_path=self.cfg.get("rmvpe_path", "models/predictors/rmvpe.pt"),
             index_path=self.cfg.get("index_path"),
             target_sr=self.cfg.get("target_sr"),
@@ -167,48 +171,33 @@ class HSVCRunner(VCRunner):
             f0 = np.where(f0 > 1.0, f0 * (2.0 ** (pitch_shift / 12.0)), 0.0)
         chunk_frames = max(1, chunk_ms // 10)
         streamer = self.pipe.streamer
-        T = len(f0)
-        sid_t = torch.tensor([sid], dtype=torch.long, device=self.device)
-        c_all = torch.from_numpy(content.astype(np.float32)).unsqueeze(0).to(self.device)
-        f0_all = torch.from_numpy(f0.astype(np.float32)).unsqueeze(0).to(self.device)
-        vc_all = torch.from_numpy(vuv.astype(np.float32)).unsqueeze(0).to(self.device)
-        e_all = torch.from_numpy(edb.astype(np.float32)).unsqueeze(0).to(self.device)
-        hf_all = torch.from_numpy(hf.astype(np.float32)).unsqueeze(0).to(self.device)
-        f0_clean = np.where(f0 > 1.0, np.clip(f0, 35.0, 2400.0), 150.0)
-        f0_sr = np.interp(
-            np.linspace(0, max(0, T - 1), T * streamer.hop_in, dtype=np.float64),
-            np.arange(T, dtype=np.float64),
-            f0_clean.astype(np.float64),
-        )
-        cum_turns = np.cumsum(f0_sr / float(streamer.sample_rate))
-        outs, chunk_times_ms = [], []
-        with torch.inference_mode():
-            for pos in range(0, T, chunk_frames):
-                chunk_end = min(T, pos + chunk_frames)
-                win_start = max(0, pos - streamer.context_frames)
-                win_end = min(T, chunk_end + streamer.lookahead_frames + 1)
-                init_t = float(cum_turns[win_start * streamer.hop_in - 1] % 1.0) if win_start > 0 else 0.0
-                init_turns = torch.tensor([[init_t]], dtype=torch.float64, device=self.device)
-                if self.device.startswith("cuda"):
-                    torch.cuda.synchronize()
-                t0 = time.perf_counter()
-                wav_win = streamer.model(
-                    c_all[:, win_start:win_end],
-                    f0_all[:, win_start:win_end],
-                    vc_all[:, win_start:win_end],
-                    e_all[:, win_start:win_end],
-                    hf_all[:, win_start:win_end],
-                    sid_t,
-                    init_turns=init_turns,
-                    ref_timbre=ref_timbre,
-                )[0, 0].float().cpu().numpy()
-                if self.device.startswith("cuda"):
-                    torch.cuda.synchronize()
-                chunk_times_ms.append((time.perf_counter() - t0) * 1000.0)
-                s0 = (pos - win_start) * streamer.hop_in
-                s1 = (chunk_end - win_start) * streamer.hop_in
-                outs.append(wav_win[s0:s1])
-        return {"wav": np.concatenate(outs, axis=0) if outs else np.zeros(0, dtype=np.float32), "chunk_ms_list": chunk_times_ms}
+        chunk_times_ms = []
+        started = 0.0
+
+        def start_timer(module, args):
+            nonlocal started
+            if self.device.startswith("cuda"):
+                torch.cuda.synchronize(self.device)
+            started = time.perf_counter()
+
+        def stop_timer(module, args, output):
+            if self.device.startswith("cuda"):
+                torch.cuda.synchronize(self.device)
+            chunk_times_ms.append((time.perf_counter() - started) * 1000.0)
+
+        with streamer.model.register_forward_pre_hook(start_timer), streamer.model.register_forward_hook(stop_timer):
+            wav = streamer.stream_full_features(
+                content,
+                f0,
+                vuv,
+                edb,
+                hf,
+                sid,
+                chunk_frames=chunk_frames,
+                noise_scale=float(self.cfg.get("noise_scale", 1.0)),
+                ref_timbre=ref_timbre,
+            )
+        return {"wav": wav, "chunk_ms_list": chunk_times_ms}
 
     def metadata(self):
         params_m = sum(p.numel() for p in self.pipe.model.parameters()) / 1e6 if self.pipe is not None else float("nan")

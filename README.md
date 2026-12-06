@@ -48,17 +48,38 @@ uv sync --extra all
 
 ## Running the Benchmark
 
-### 1. Fast Self-Test (CPU, No Checkpoints Required)
+### 1. One-Command Reproducible Pipeline (`vc-bench-eval`)
+`vc-bench-eval` runs the full resumable workflow — accuracy + acoustic stress probes → offline & 80 ms streaming speed/VRAM profiling → `BENCHMARK.md` (or diagnostic `index.html`) + `run_metadata.json` provenance — in a single command:
+
 ```bash
-uv run vc-bench-run --synthetic --device cpu --no-contentvec --no-rmvpe --no-wavlm-sv --results-dir results_smoke
-uv run vc-bench-speed --synthetic --device cpu --threads 1 --results-dir results_smoke
-uv run vc-bench-report --results-dir results_smoke --output BENCHMARK.md
+# Fast CPU self-test (no checkpoints required)
+uv run vc-bench-eval --synthetic --device cpu --no-contentvec --no-rmvpe --no-wavlm-sv --results-dir results_smoke
+
+# Full multi-corpus showdown (resumable by default)
+uv run vc-bench-eval --config configs/example_showdown.json --results-dir results/showdown
+
+# Checkpoint / milestone progression against fixed baselines (e.g. every 10k training steps)
+uv run vc-bench-eval \
+  --config configs/hsvc_v4_progression.json \
+  --checkpoint-dir path/to/checkpoints \
+  --checkpoint-glob "hsvc_base_48k_v4_rc1_*k.pth" \
+  --name-template "HSVC-Base-48k v4 RC.1 ({tag})" \
+  --targets exp_ex01,gt_EN-Alto-1,gt_ES-Bass-1 \
+  --include-streaming \
+  --results-dir results/v4_progression
+
+# Diagnostic bank + offline HTML report in one step
+uv run vc-bench-eval --config configs/diagnostics_smoke.json --device cpu --no-contentvec --no-wavlm-sv --results-dir results/calibration
 ```
 
-### 2. Full Model Showdown
+Re-running `vc-bench-eval` after new training checkpoints arrive automatically skips already-evaluated baseline and milestone models (for accuracy, stress, and speed) and regenerates the leaderboard with updated Holm-Bonferroni significance tests.
+
+### 2. Individual Stage Commands
+Each stage can also be invoked independently:
+
 ```bash
-uv run vc-bench-run --config configs/example_showdown.json
-uv run vc-bench-speed --config configs/example_showdown.json
+uv run vc-bench-run --config configs/example_showdown.json --results-dir results
+uv run vc-bench-speed --config configs/example_showdown.json --results-dir results
 uv run vc-bench-report --results-dir results --output BENCHMARK.md
 ```
 

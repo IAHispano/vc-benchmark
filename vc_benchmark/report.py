@@ -11,8 +11,11 @@ import numpy as np
 from vc_benchmark.stats import bootstrap_ci, pairwise_significance
 
 
-def _fmt_ci(vals: List[float], fmt: str = ".1f", mult: float = 1.0) -> str:
-    m, lo, hi = bootstrap_ci(vals)
+def _fmt_ci(vals: List[Optional[float]], fmt: str = ".1f", mult: float = 1.0) -> str:
+    clean = [float(v) for v in vals if v is not None and not np.isnan(float(v))]
+    if not clean:
+        return "—"
+    m, lo, hi = bootstrap_ci(clean)
     if np.isnan(m):
         return "—"
     hw = max(hi - m, m - lo) * mult
@@ -56,11 +59,16 @@ def generate_report(results_dir: str, output_md: str) -> str:
     paired_vc: Dict[str, Dict[str, float]] = {m: {} for m in models}
     for r in acc_rows:
         item_key = f"{r['clip_id']}|{r['condition']}|{r['target_speaker']}"
-        paired_vc[r["model"]][item_key] = float(r.get("vc_score", float("nan")))
+        vc_val = r.get("vc_score")
+        paired_vc[r["model"]][item_key] = float(vc_val) if vc_val is not None else float("nan")
     sig = pairwise_significance(paired_vc, alpha=0.05, higher_is_better=True)
 
     def _sort_key(m: str) -> float:
-        vals = [r["vc_score"] for r in by_model[m] if not np.isnan(r.get("vc_score", float("nan")))]
+        vals = [
+            float(r["vc_score"])
+            for r in by_model[m]
+            if r.get("vc_score") is not None and not np.isnan(float(r["vc_score"]))
+        ]
         return float(np.mean(vals)) if vals else -1e9
 
     models_ranked = sorted(models, key=_sort_key, reverse=True)

@@ -37,6 +37,7 @@ all = [
 ]
 
 [project.scripts]
+vc-bench-eval = "vc_benchmark.pipeline:main"
 vc-bench-run = "vc_benchmark.run:main"
 vc-bench-speed = "vc_benchmark.speed:main"
 vc-bench-report = "vc_benchmark.report:main"
