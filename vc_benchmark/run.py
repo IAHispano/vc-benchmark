@@ -110,7 +110,7 @@ def run_benchmark(
     stress_path = os.path.join(results_dir, "stress_results.json")
 
     cond_list = list(conditions or cfg.get("conditions", ALL_CONDITIONS))
-    manifest_path = cfg.get("manifest_path")
+    manifest_path = cfg.get("manifest_path") or cfg.get("manifest")
     folder_path = cfg.get("folder_path")
 
     if clips is None:
@@ -158,24 +158,36 @@ def run_benchmark(
         targets = model_cfg.get("targets") or [model_cfg.get("speaker_id", "default")]
         pitch_shift = float(model_cfg.get("pitch_shift", 0.0))
 
+        expected_keys = [
+            (name, clip.clip_id, cond, str(tgt))
+            for clip in clips
+            for cond in cond_list
+            for tgt in targets
+        ]
+        pending_count = sum(1 for k in expected_keys if k not in done_keys)
+        if resume and pending_count == 0 and name in stress_data:
+            print(f"[vc-benchmark] Skipping model (already complete): {name}", flush=True)
+            continue
+
         runner = build_runner(model_cfg, device=device)
         print(f"[vc-benchmark] Loading model: {name} ({model_cfg['kind']}) on {device}", flush=True)
         runner.setup()
         meta = runner.metadata()
 
         try:
-            t_first = targets[0]
-            ref_first = refs.get(str(t_first))
-            out_sil = runner.convert(silence_wav, sr=BENCH_SR, target_speaker=t_first, target_ref_wav=ref_first)
-            out_swp = runner.convert(sweep_wav, sr=BENCH_SR, target_speaker=t_first, target_ref_wav=ref_first)
-            stress_data[name] = {
-                "meta": meta,
-                "silence_floor_dbfs": silence_floor_dbfs(out_sil),
-                "sweep_comb_200hz_db": comb_200hz_prominence_db(out_swp, sr=BENCH_SR),
-                "sweep_hf_ratio_db": hf_bandwidth_ratio_db(out_swp, sr=BENCH_SR),
-            }
-            with open(stress_path, "w", encoding="utf-8") as sf_out:
-                json.dump(stress_data, sf_out, indent=2)
+            if (not resume) or (name not in stress_data):
+                t_first = targets[0]
+                ref_first = refs.get(str(t_first))
+                out_sil = runner.convert(silence_wav, sr=BENCH_SR, target_speaker=t_first, target_ref_wav=ref_first)
+                out_swp = runner.convert(sweep_wav, sr=BENCH_SR, target_speaker=t_first, target_ref_wav=ref_first)
+                stress_data[name] = {
+                    "meta": meta,
+                    "silence_floor_dbfs": silence_floor_dbfs(out_sil),
+                    "sweep_comb_200hz_db": comb_200hz_prominence_db(out_swp, sr=BENCH_SR),
+                    "sweep_hf_ratio_db": hf_bandwidth_ratio_db(out_swp, sr=BENCH_SR),
+                }
+                with open(stress_path, "w", encoding="utf-8") as sf_out:
+                    json.dump(stress_data, sf_out, indent=2)
 
             total_evals = len(clips) * len(cond_list) * len(targets)
             completed = 0
@@ -273,6 +285,18 @@ def main(argv: Optional[List[str]] = None) -> None:
     elif args.config:
         with open(args.config, encoding="utf-8") as f:
             cfg = json.load(f)
+        if "cases" in cfg:
+            from vc_benchmark.diagnostics import run_diagnostics
+
+            if args.folder or args.manifest or args.conditions or args.clips_per_corpus is not None:
+                ap.error("Set cases and conditions in the diagnostic config.")
+            failures = run_diagnostics(
+                cfg, args.config, args.results_dir, args.device,
+                contentvec=not args.no_contentvec, wavlm=not args.no_wavlm_sv,
+            )
+            if failures:
+                sys.exit(1)
+            return
         if args.folder:
             cfg["folder_path"] = args.folder
         if args.manifest:

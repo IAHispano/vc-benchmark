@@ -22,14 +22,22 @@ metrics = [
     "transformers>=4.40",
     "huggingface_hub>=0.24",
 ]
+diagnostics = [
+    "praat-parselmouth>=0.4.7,<0.5",
+    "matplotlib>=3.8",
+]
+asr = [
+    "faster-whisper>=1.1,<2",
+]
 dev = [
     "pytest>=8.0",
 ]
 all = [
-    "vc-benchmark[metrics,dev]",
+    "vc-benchmark[metrics,diagnostics,asr,dev]",
 ]
 
 [project.scripts]
+vc-bench-eval = "vc_benchmark.pipeline:main"
 vc-bench-run = "vc_benchmark.run:main"
 vc-bench-speed = "vc_benchmark.speed:main"
 vc-bench-report = "vc_benchmark.report:main"

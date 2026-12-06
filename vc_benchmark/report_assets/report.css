@@ -1,0 +1,55 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: #172433;
+  background: #f5f7f8;
+  --border: #d7e1e6;
+  --muted: #465e70;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 2rem, 74rem); margin: 0 auto; padding: 2rem 0 3rem; }
+header { padding: .5rem 0 1.6rem; border-bottom: 1px solid var(--border); }
+h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 3rem); line-height: 1.1; }
+h2 { margin: 1.5rem 0 .4rem; font-size: 1.4rem; }
+h3 { margin: 0; font-size: 1rem; }
+p { margin: .4rem 0 .85rem; }
+a { color: #075b77; text-underline-offset: .2em; }
+.meta, .axis { color: var(--muted); font-size: .88rem; }
+.links { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .6rem 0; font-size: .92rem; }
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: .75rem;
+  margin: .75rem 0 1.5rem;
+}
+.chart, .case { background: white; border: 1px solid var(--border); border-radius: .6rem; padding: 1rem; }
+.case { margin-top: 1rem; scroll-margin-top: 1rem; }
+.case h2 { margin: 0 0 .25rem; }
+.bar-label, .axis { display: flex; justify-content: space-between; gap: .5rem; }
+.bar-label { font-size: .88rem; margin-top: .55rem; }
+.bar-track { position: relative; background: #edf2f5; height: .55rem; margin: .2rem 0; }
+.bar, .zero { position: absolute; height: 100%; }
+.bar { background: hsl(calc(190 + 47 * var(--series)) 58% 35%); }
+.zero { z-index: 1; width: 1px; background: #465e70; }
+.axis { margin-top: .35rem; }
+.listen { background: #edf4f6; border-radius: .45rem; padding: .75rem; }
+label { font-weight: 600; }
+select { font: inherit; max-width: 100%; padding: .25rem; }
+audio { width: min(100%, 46rem); display: block; margin-top: .55rem; }
+details { margin-top: .75rem; }
+summary { cursor: pointer; font-weight: 600; padding-block: .25rem; }
+img { display: block; max-width: 100%; margin-top: .65rem; }
+.table { overflow-x: auto; margin: .8rem 0; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .45rem .6rem; text-align: left; border-bottom: 1px solid var(--border); }
+th[scope="row"] { font-weight: 500; }
+td { white-space: nowrap; }
+.errors { color: #913023; overflow-wrap: anywhere; }
+dt { font-weight: 600; }
+dd { margin: 0 0 .65rem; }
+footer { margin-top: 1.75rem; border-top: 1px solid var(--border); }
+@media (max-width: 600px) {
+  main { width: calc(100% - 1rem); padding-top: 1rem; }
+  .case { padding: .75rem; }
+}

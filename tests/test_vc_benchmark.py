@@ -132,6 +132,14 @@ def test_end_to_end_synthetic_pipeline():
         assert "CLI Copy Model" in text and "Heavy Noise Baseline" in text
         assert "## 1. Overall Leaderboard" in text and "## 4. Acoustic Stress Probes" in text
 
+        from vc_benchmark.html_report import generate_html
+
+        html_path = generate_html(res_dir, os.path.join(res_dir, "index.html"))
+        with open(html_path, encoding="utf-8") as file:
+            html = file.read()
+        assert "Paired matrix results" in html and "Streaming chunk p95" not in html
+        assert "Peak VRAM" in html and "CLI Copy Model" in html
+
 
 if __name__ == "__main__":
     test_conditions_deterministic()

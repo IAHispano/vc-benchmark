@@ -36,6 +36,7 @@ def run_speed_benchmark(
     duration_sec: float = 10.0,
     chunk_ms: int = 80,
     threads: Optional[int] = None,
+    resume: bool = True,
 ) -> str:
     if threads is not None:
         torch.set_num_threads(threads)
@@ -53,8 +54,19 @@ def run_speed_benchmark(
     }
 
     rows: Dict[str, Any] = {}
+    if resume and os.path.exists(out_path):
+        try:
+            existing = json.load(open(out_path, encoding="utf-8"))
+            if isinstance(existing.get("models"), dict):
+                rows.update(existing["models"])
+        except Exception:
+            rows = {}
+
     for model_cfg in cfg["models"]:
         name = model_cfg["name"]
+        if resume and name in rows:
+            print(f"[speed] Skipping model (already profiled): {name}", flush=True)
+            continue
         runner = build_runner(model_cfg, device=device)
         if device.startswith("cuda") and torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
@@ -133,6 +145,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     ap.add_argument("--chunk-ms", type=int, default=80)
     ap.add_argument("--threads", type=int, default=None, help="Pin CPU thread count (e.g. 1).")
     ap.add_argument("--synthetic", action="store_true")
+    ap.add_argument("--no-resume", action="store_true", help="Re-profile models even if already in speed_results.json.")
     args = ap.parse_args(argv)
 
     if args.synthetic:
@@ -158,6 +171,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         duration_sec=args.duration_sec,
         chunk_ms=args.chunk_ms,
         threads=args.threads,
+        resume=not args.no_resume,
     )
 
 
