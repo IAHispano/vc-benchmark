@@ -43,4 +43,4 @@ vc-bench-speed = "vc_benchmark.speed:main"
 vc-bench-report = "vc_benchmark.report:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["vc_benchmark"]
+packages = ["vc_benchmark", "implementations"]

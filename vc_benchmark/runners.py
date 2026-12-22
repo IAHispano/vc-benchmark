@@ -269,4 +269,15 @@ def build_runner(model_cfg: Dict[str, Any], device: str = "cuda") -> VCRunner:
         return PassthroughRunner(name, model_cfg, device=device)
     if kind == "degraded_baseline":
         return DegradedBaselineRunner(name, model_cfg, device=device)
+    if kind == "impl":
+        from implementations import create_implementation
+
+        return create_implementation(model_cfg["impl"], name=name, cfg=model_cfg, device=device)
+    try:
+        from implementations import IMPLEMENTATIONS, create_implementation
+
+        if kind in IMPLEMENTATIONS:
+            return create_implementation(kind, name=name, cfg=model_cfg, device=device)
+    except ImportError:
+        pass
     raise ValueError(f"Unknown model runner kind: {kind}")

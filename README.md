@@ -83,7 +83,22 @@ uv run vc-bench-speed --config configs/example_showdown.json --results-dir resul
 uv run vc-bench-report --results-dir results --output BENCHMARK.md
 ```
 
-### 3. Benchmarking Any External VC System (Zero Dependency Conflicts!)
+### 3. Reproducible Algorithm Implementations (`implementations/`)
+Like `lars76/pitch-benchmark`, `vc-benchmark` ships an [`implementations/`](./implementations/README.md) directory containing **18 self-contained, pinned algorithm adapters across 10 paradigms** (`hsvc_v5`, `hsvc_v5_oneshot`, `rvc_v2`, `shiro_rvc`, `openvoice_v2`, `freevc24`, `knn_vc`, `linearvc`, `facodec_v2`, `vec2wav2`, `meanvc2_1nfe`, `meanvc2_3nfe`, `freesvc`, `hierspeechpp_48k`, `chatterbox_s3gen`, `seed_vc_speech`, `seed_vc_singing`, `yingmusic_svc`). Reference any implementation directly in your benchmark config (see [`configs/sota_multi_paradigm.json`](configs/sota_multi_paradigm.json)):
+
+```json
+{
+  "name": "Seed-VC Singing (44.1k, 25 ODE)",
+  "kind": "impl",
+  "impl": "seed_vc_singing",
+  "repos_dir": "/path/to/repos",
+  "weights_dir": "/path/to/weights",
+  "diffusion_steps": 25,
+  "targets": ["speaker_a"]
+}
+```
+
+### 4. Benchmarking Any Custom External VC System (Zero Dependency Conflicts!)
 Use the built-in `"kind": "cli"` runner to benchmark **any** external VC model in its own conda/uv/docker environment:
 
 ```json
