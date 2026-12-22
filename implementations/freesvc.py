@@ -39,6 +39,7 @@ class FreeSVCImplementation(BaseVCImplementation):
 
     def setup(self) -> None:
         import yaml
+        from transformers import HubertModel  # noqa: F401 - initialize transformers before any torchvision stub
 
         if self.torch_device.type == "cpu":
             torch.Tensor.cuda = lambda s, *a, **kw: s
@@ -61,9 +62,13 @@ class FreeSVCImplementation(BaseVCImplementation):
         sys.modules["pytorch_lightning"] = pl
         sys.modules["pytorch_lightning.loggers"] = pl_log
         sys.modules["pytorch_lightning.loggers.wandb"] = pl_w
-        tv = types.ModuleType("torchvision")
-        tv.__spec__ = importlib.machinery.ModuleSpec("torchvision", None)
-        sys.modules["torchvision"] = tv
+        _stubbed_tv = False
+        if "torchvision" not in sys.modules and importlib.util.find_spec("torchvision") is None:
+            tv = types.ModuleType("torchvision")
+            tv.__path__ = []
+            tv.__spec__ = importlib.machinery.ModuleSpec("torchvision", None, is_package=True)
+            sys.modules["torchvision"] = tv
+            _stubbed_tv = True
         for mod, attrs in [
             ("models.ssl_singer_identity", {"__path__": []}),
             ("models.ssl_singer_identity.singer_identity", {"load_model": None}),
@@ -80,6 +85,8 @@ class FreeSVCImplementation(BaseVCImplementation):
         fs_repo = self.resolve_repo("free-svc")
         ensure_sys_path(fs_repo)
         old_cwd = os.getcwd()
+        orig_torch_load = torch.load
+        torch.load = lambda *a, **kw: orig_torch_load(*a, **{**kw, "weights_only": False})
         os.chdir(str(fs_repo))
         try:
             import utils as fs_utils
@@ -120,6 +127,9 @@ class FreeSVCImplementation(BaseVCImplementation):
             }
             self._ref_cache = {}
         finally:
+            torch.load = orig_torch_load
+            if _stubbed_tv:
+                sys.modules.pop("torchvision", None)
             os.chdir(old_cwd)
 
     @torch.inference_mode()

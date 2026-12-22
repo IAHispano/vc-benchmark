@@ -8,7 +8,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from vc_benchmark.stats import bootstrap_ci, pairwise_significance
+from vc_benchmark.stats import bootstrap_ci, pairwise_significance, rank_correlation
 
 
 def _fmt_ci(vals: List[Optional[float]], fmt: str = ".1f", mult: float = 1.0) -> str:
@@ -58,7 +58,8 @@ def generate_report(results_dir: str, output_md: str) -> str:
 
     paired_vc: Dict[str, Dict[str, float]] = {m: {} for m in models}
     for r in acc_rows:
-        item_key = f"{r['clip_id']}|{r['condition']}|{r['target_speaker']}"
+        ps = round(float(r.get("pitch_shift", 0.0)), 3)
+        item_key = f"{r['clip_id']}|{r['condition']}|{r['target_speaker']}|{ps}"
         vc_val = r.get("vc_score")
         paired_vc[r["model"]][item_key] = float(vc_val) if vc_val is not None else float("nan")
     sig = pairwise_significance(paired_vc, alpha=0.05, higher_is_better=True)
@@ -92,13 +93,26 @@ def generate_report(results_dir: str, output_md: str) -> str:
         "_Confidence intervals are 95% non-parametric bootstrap (`1,000` resamples). "
         "`Beats / Loses / Undet.` are pairwise two-sided Wilcoxon signed-rank tests with Holm-Bonferroni correction (`α = 0.05`)._\n"
     )
+    has_ws = any(r.get("wespeaker_target") is not None and not np.isnan(float(r["wespeaker_target"])) for r in acc_rows)
+    has_lufs = any(r.get("lufs_db") is not None and not np.isnan(float(r["lufs_db"])) for r in acc_rows)
+    ws_hdr = " WeSpeaker ↑ |" if has_ws else ""
+    ws_sep = "---:|" if has_ws else ""
+    lufs_hdr = " LUFS SD ↓ |" if has_lufs else ""
+    lufs_sep = "---:|" if has_lufs else ""
     lines.append(
-        "| Model | VC Score ↑ | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |"
+        "| Model | VC Score ↑ | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | Oct Err% ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |" + ws_hdr + lufs_hdr
     )
-    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + ws_sep + lufs_sep)
     for m in models_ranked:
         rs = by_model[m]
         st = sig.get(m, {"beats": 0, "loses": 0, "undetermined": 0})
+        ws_cell = f" {_fmt_ci([r.get('wespeaker_target') for r in rs], '.3f')} |" if has_ws else ""
+        if has_lufs:
+            lufs_vals = [float(r["lufs_db"]) for r in rs if r.get("lufs_db") is not None and np.isfinite(float(r["lufs_db"])) and float(r["lufs_db"]) > -70.0]
+            lufs_sd = f"{float(np.std(lufs_vals)):.2f}" if len(lufs_vals) >= 2 else "—"
+            lufs_cell = f" {lufs_sd} |"
+        else:
+            lufs_cell = ""
         lines.append(
             f"| **{m}** "
             f"| {_fmt_ci([r['vc_score'] for r in rs], '.1f')} "
@@ -106,9 +120,12 @@ def generate_report(results_dir: str, output_md: str) -> str:
             f"| {_fmt_ci([r['contentvec_sim'] for r in rs], '.3f')} "
             f"| {_fmt_ci([r['pitch_f1_50c'] for r in rs], '.3f')} "
             f"| {_fmt_ci([r['f0_cents_med'] for r in rs], '.1f')} "
+            f"| {_fmt_ci([r.get('octave_err_pct') for r in rs], '.2f')} "
             f"| {_fmt_ci([r['rms_corr'] for r in rs], '.3f')} "
             f"| {_fmt_ci([r['sv_target'] for r in rs], '.3f')} "
             f"| {_fmt_ci([r['sv_shift'] for r in rs], '+.3f')} |"
+            + ws_cell
+            + lufs_cell
         )
     lines.append("")
 
@@ -144,9 +161,9 @@ def generate_report(results_dir: str, output_md: str) -> str:
 
     lines.append("## 4. Acoustic Stress Probes, Footprint & Realtime Latency\n")
     lines.append(
-        "| Model | Params (M) | FP16 (MB) | Silence Floor (dBFS ↓) | 200Hz Comb (dB ↓) | HF 8-20kHz (dB ↑) | Offline Speed (xRT ↑) | 80ms Chunk p50 / p95 (ms ↓) | Peak VRAM (MB ↓) |"
+        "| Model | Params (M) | FP16 (MB) | Silence (dBFS ↓) | Pauses Leak (dBFS ↓) | 200Hz Comb (dB ↓) | HF 8-16k (dB ↑) | Pink Voicing (% ↓) | Click ΔCrest (dB) | Offline Speed (xRT ↑) | 80ms Stream p50 / p95 (ms ↓) | Peak VRAM (MB ↓) |"
     )
-    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|")
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
     sp_models = speed_data.get("models", {})
     for m in models_ranked:
         sd = stress_data.get(m, {})
@@ -155,18 +172,56 @@ def generate_report(results_dir: str, output_md: str) -> str:
         st_info = sp.get("streaming")
         stream_str = f"{st_info['p50_ms']:.1f} / {st_info['p95_ms']:.1f}" if st_info else "—"
         xrt_str = f"{sp['offline_xrt_med']:.1f} ± {sp['offline_xrt_mad']:.1f}×" if "offline_xrt_med" in sp else "—"
+        hf_val = sd.get("sweep_hf_8_16_db") if sd.get("sweep_hf_8_16_db") is not None else sd.get("sweep_hf_ratio_db")
         lines.append(
             f"| **{m}** "
             f"| {_fmt_num(meta.get('params_m'), '.2f')} "
             f"| {_fmt_num(meta.get('fp16_mb'), '.1f')} "
             f"| {_fmt_num(sd.get('silence_floor_dbfs'), '.1f')} "
+            f"| {_fmt_num(sd.get('pauses_leak_dbfs'), '.1f')} "
             f"| {_fmt_num(sd.get('sweep_comb_200hz_db'), '.2f')} "
-            f"| {_fmt_num(sd.get('sweep_hf_ratio_db'), '.1f')} "
+            f"| {_fmt_num(hf_val, '.1f')} "
+            f"| {_fmt_num(sd.get('pink_noise_voicing_pct'), '.1f')} "
+            f"| {_fmt_num(sd.get('click_crest_delta_db'), '+.1f')} "
             f"| {xrt_str} "
             f"| {stream_str} "
             f"| {_fmt_num(sp.get('peak_vram_mb'), '.0f')} |"
         )
     lines.append("")
+
+    # Section 5: Cross-Domain & Condition Rank Stability (Kendall tau / Spearman rho)
+    if len(models_ranked) >= 3 and len(acc_rows) > 0:
+        def _mean_by(pred, key="vc_score"):
+            out_map: Dict[str, float] = {}
+            for m in models_ranked:
+                vals = [
+                    float(r[key]) for r in by_model[m]
+                    if pred(r) and r.get(key) is not None and not np.isnan(float(r[key]))
+                ]
+                out_map[m] = float(np.mean(vals)) if vals else float("nan")
+            return out_map
+
+        rank_pairs = [
+            ("Clean vs. Degraded (VC Score)", _mean_by(lambda r: r["condition"] == "clean"), _mean_by(lambda r: r["condition"] != "clean")),
+            ("Speech vs. Singing (VC Score)", _mean_by(lambda r: any(k in r["corpus"] for k in ("vctk", "spanish", "uk", "ears_speech"))), _mean_by(lambda r: any(k in r["corpus"] for k in ("gtsinger", "m4singer", "vocalset", "sing")))),
+            ("Speech vs. Whisper/Shout (VC Score)", _mean_by(lambda r: any(k in r["corpus"] for k in ("vctk", "spanish", "uk", "ears_speech"))), _mean_by(lambda r: any(k in r["corpus"] for k in ("whisper", "shout")))),
+            ("ContentVec vs. Speaker SV", _mean_by(lambda r: True, "contentvec_sim"), _mean_by(lambda r: True, "sv_target")),
+            ("Pitch F1 vs. Speaker SV", _mean_by(lambda r: True, "pitch_f1_50c"), _mean_by(lambda r: True, "sv_target")),
+        ]
+        valid_pairs = []
+        for label, a, b in rank_pairs:
+            rc = rank_correlation(a, b)
+            if rc["n"] >= 3 and np.isfinite(rc["kendall_tau"]):
+                valid_pairs.append((label, rc))
+        if valid_pairs:
+            lines.append("## 5. Cross-Domain & Metric Rank Stability\n")
+            lines.append("| Comparison | Models ($n$) | Kendall's $\\tau$ | Spearman's $\\rho$ | $p$-value ($\\rho$) |")
+            lines.append("|---|---:|---:|---:|---:|")
+            for label, rc in valid_pairs:
+                lines.append(
+                    f"| {label} | {rc['n']} | {rc['kendall_tau']:+.3f} | {rc['spearman_rho']:+.3f} | {rc['spearman_p']:.3g} |"
+                )
+            lines.append("")
 
     md_text = "\n".join(lines)
     os.makedirs(os.path.dirname(os.path.abspath(output_md)), exist_ok=True)

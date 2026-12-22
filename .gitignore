@@ -6,3 +6,4 @@ build/
 *.egg-info/
 results/
 .pytest_cache/
+results_rigorous/

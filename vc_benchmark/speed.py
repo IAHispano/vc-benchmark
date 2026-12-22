@@ -36,6 +36,7 @@ def run_speed_benchmark(
     duration_sec: float = 10.0,
     chunk_ms: int = 80,
     threads: Optional[int] = None,
+    model_filter: Optional[List[str]] = None,
     resume: bool = True,
 ) -> str:
     if threads is not None:
@@ -43,6 +44,12 @@ def run_speed_benchmark(
 
     os.makedirs(results_dir, exist_ok=True)
     out_path = os.path.join(results_dir, "speed_results.json")
+
+    from vc_benchmark.run import _resolve_target_refs
+
+    manifest_path = cfg.get("manifest_path") or cfg.get("manifest")
+    cond_refs, _ = _resolve_target_refs(cfg, manifest_path)
+    filter_set = set(model_filter) if model_filter else None
 
     test_wav = make_log_sweep_stress(duration_sec=duration_sec, f0=110.0, f1=880.0, sr=BENCH_SR)
     hardware = {
@@ -64,6 +71,8 @@ def run_speed_benchmark(
 
     for model_cfg in cfg["models"]:
         name = model_cfg["name"]
+        if filter_set is not None and name not in filter_set and model_cfg.get("impl") not in filter_set:
+            continue
         if resume and name in rows:
             print(f"[speed] Skipping model (already profiled): {name}", flush=True)
             continue
@@ -73,9 +82,10 @@ def run_speed_benchmark(
         runner.setup()
         meta = runner.metadata()
         tgt = (model_cfg.get("targets") or [model_cfg.get("speaker_id", 0)])[0]
+        ref_wav = cond_refs.get(str(tgt))
 
         try:
-            _ = runner.convert(test_wav, sr=BENCH_SR, target_speaker=tgt)
+            _ = runner.convert(test_wav, sr=BENCH_SR, target_speaker=tgt, target_ref_wav=ref_wav)
             if device.startswith("cuda") and torch.cuda.is_available():
                 torch.cuda.synchronize()
 
@@ -84,7 +94,7 @@ def run_speed_benchmark(
                 if device.startswith("cuda") and torch.cuda.is_available():
                     torch.cuda.synchronize()
                 t0 = time.perf_counter()
-                _ = runner.convert(test_wav, sr=BENCH_SR, target_speaker=tgt)
+                _ = runner.convert(test_wav, sr=BENCH_SR, target_speaker=tgt, target_ref_wav=ref_wav)
                 if device.startswith("cuda") and torch.cuda.is_available():
                     torch.cuda.synchronize()
                 elapsed_list.append(time.perf_counter() - t0)
@@ -98,7 +108,7 @@ def run_speed_benchmark(
                 else 0.0
             )
 
-            stream_res = runner.convert_streaming(test_wav, sr=BENCH_SR, target_speaker=tgt, chunk_ms=chunk_ms)
+            stream_res = runner.convert_streaming(test_wav, sr=BENCH_SR, target_speaker=tgt, target_ref_wav=ref_wav, chunk_ms=chunk_ms)
             stream_stats = None
             if stream_res and stream_res.get("chunk_ms_list"):
                 arr = np.asarray(stream_res["chunk_ms_list"], dtype=np.float64)
@@ -144,6 +154,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     ap.add_argument("--duration-sec", type=float, default=10.0)
     ap.add_argument("--chunk-ms", type=int, default=80)
     ap.add_argument("--threads", type=int, default=None, help="Pin CPU thread count (e.g. 1).")
+    ap.add_argument("--model", action="append", default=None, help="Filter to specific model name(s) or impl key(s).")
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--no-resume", action="store_true", help="Re-profile models even if already in speed_results.json.")
     args = ap.parse_args(argv)
@@ -163,6 +174,8 @@ def main(argv: Optional[List[str]] = None) -> None:
         print("Error: pass --config <path.json> or --synthetic", file=sys.stderr)
         sys.exit(2)
 
+    mfilter = [m.strip() for m in args.model if m.strip()] if args.model else None
+
     run_speed_benchmark(
         cfg=cfg,
         results_dir=args.results_dir,
@@ -171,6 +184,7 @@ def main(argv: Optional[List[str]] = None) -> None:
         duration_sec=args.duration_sec,
         chunk_ms=args.chunk_ms,
         threads=args.threads,
+        model_filter=mfilter,
         resume=not args.no_resume,
     )
 

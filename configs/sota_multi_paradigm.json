@@ -1,8 +1,10 @@
 {
-  "description": "Reproducible 18-system, 10-paradigm SOTA voice conversion benchmark config using vc-benchmark/implementations.",
+  "description": "Reproducible 18-system, 10-paradigm SOTA voice conversion benchmark config using vc-benchmark/implementations with strictly disjoint conditioning_refs vs enrollment_refs.",
   "manifest_path": "path/to/manifest.json",
-  "clips_per_corpus": 6,
+  "enable_wespeaker": true,
+  "clips_per_corpus": 2,
   "conditions": ["clean", "noisy_snr15", "reverb_room", "mic_bandlimit", "quiet_m12db"],
+  "pitch_shifts": [0.0],
   "corpora": [
     "unseen_vctk",
     "unseen_ears_speech",
@@ -14,27 +16,34 @@
     "unseen_m4singer",
     "unseen_vocalset"
   ],
-  "target_refs": {
-    "target_female_a": "path/to/refs/target_female_a.wav"
+  "conditioning_refs": {
+    "target_female_a": "path/to/refs/target_female_a_prompt.wav",
+    "target_male_a": "path/to/refs/target_male_a_prompt.wav",
+    "target_singer_a": "path/to/refs/target_singer_a_prompt.wav"
+  },
+  "enrollment_refs": {
+    "target_female_a": "path/to/refs/target_female_a_enroll.wav",
+    "target_male_a": "path/to/refs/target_male_a_enroll.wav",
+    "target_singer_a": "path/to/refs/target_singer_a_enroll.wav"
   },
   "models": [
-    {"name": "HSVC V5 (48k)", "kind": "impl", "impl": "hsvc_v5", "model_path": "v5", "targets": ["target_female_a"]},
-    {"name": "HSVC V5 One-Shot (48k)", "kind": "impl", "impl": "hsvc_v5_oneshot", "model_path": "v5", "ref_encoder_path": "path/to/HSVC-Base-48k_v5_21M_ref_encoder.pth", "targets": ["target_female_a"]},
+    {"name": "HSVC V5 (48k)", "kind": "impl", "impl": "hsvc_v5", "model_path": "v5", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "HSVC V5 One-Shot (48k)", "kind": "impl", "impl": "hsvc_v5_oneshot", "model_path": "v5", "ref_encoder_path": "path/to/HSVC-Base-48k_v5_21M_ref_encoder.pth", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
     {"name": "RVC v2 (Applio)", "kind": "impl", "impl": "rvc_v2", "model_path": "path/to/rvc_model.pth", "index_path": "path/to/rvc.index", "targets": ["target_female_a"]},
     {"name": "ShiroRVC (Nagi2)", "kind": "impl", "impl": "shiro_rvc", "model_path": "path/to/shiro_flow.pth", "vocoder_path": "path/to/nagi2.pth", "targets": ["target_female_a"]},
-    {"name": "OpenVoice v2", "kind": "impl", "impl": "openvoice_v2", "targets": ["target_female_a"]},
-    {"name": "FreeVC-24", "kind": "impl", "impl": "freevc24", "targets": ["target_female_a"]},
-    {"name": "kNN-VC", "kind": "impl", "impl": "knn_vc", "targets": ["target_female_a"]},
-    {"name": "LinearVC", "kind": "impl", "impl": "linearvc", "targets": ["target_female_a"]},
-    {"name": "FACodec v2", "kind": "impl", "impl": "facodec_v2", "targets": ["target_female_a"]},
-    {"name": "vec2wav 2.0", "kind": "impl", "impl": "vec2wav2", "targets": ["target_female_a"]},
-    {"name": "MeanVC 2 (1-NFE)", "kind": "impl", "impl": "meanvc2_1nfe", "targets": ["target_female_a"]},
-    {"name": "MeanVC 2 (3-NFE)", "kind": "impl", "impl": "meanvc2_3nfe", "targets": ["target_female_a"]},
-    {"name": "FreeSVC", "kind": "impl", "impl": "freesvc", "targets": ["target_female_a"]},
-    {"name": "HierSpeech++ (48k)", "kind": "impl", "impl": "hierspeechpp_48k", "targets": ["target_female_a"]},
-    {"name": "Chatterbox S3Gen", "kind": "impl", "impl": "chatterbox_s3gen", "targets": ["target_female_a"]},
-    {"name": "Seed-VC Speech (22k, 25 ODE)", "kind": "impl", "impl": "seed_vc_speech", "diffusion_steps": 25, "targets": ["target_female_a"]},
-    {"name": "Seed-VC Singing (44.1k, 25 ODE)", "kind": "impl", "impl": "seed_vc_singing", "diffusion_steps": 25, "targets": ["target_female_a"]},
-    {"name": "YingMusic-SVC (44.1k, 25 ODE)", "kind": "impl", "impl": "yingmusic_svc", "diffusion_steps": 25, "targets": ["target_female_a"]}
+    {"name": "OpenVoice v2 (22k)", "kind": "impl", "impl": "openvoice_v2", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "FreeVC-24 (24k)", "kind": "impl", "impl": "freevc24", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "kNN-VC (16k)", "kind": "impl", "impl": "knn_vc", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "LinearVC (16k)", "kind": "impl", "impl": "linearvc", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "FACodec v2 (16k)", "kind": "impl", "impl": "facodec_v2", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "vec2wav 2.0 (24k)", "kind": "impl", "impl": "vec2wav2", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "MeanVC 2 (1-NFE, 16k)", "kind": "impl", "impl": "meanvc2_1nfe", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "MeanVC 2 (3-NFE, 16k)", "kind": "impl", "impl": "meanvc2_3nfe", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "FreeSVC (24k)", "kind": "impl", "impl": "freesvc", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "HierSpeech++ (48k)", "kind": "impl", "impl": "hierspeechpp_48k", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "Chatterbox S3Gen (24k)", "kind": "impl", "impl": "chatterbox_s3gen", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "Seed-VC Speech (22k, 25 ODE)", "kind": "impl", "impl": "seed_vc_speech", "diffusion_steps": 25, "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "Seed-VC Singing (44.1k, 25 ODE)", "kind": "impl", "impl": "seed_vc_singing", "diffusion_steps": 25, "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "YingMusic-SVC (44.1k, 25 ODE)", "kind": "impl", "impl": "yingmusic_svc", "diffusion_steps": 25, "targets": ["target_female_a", "target_male_a", "target_singer_a"]}
   ]
 }

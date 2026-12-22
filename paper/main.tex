@@ -1,0 +1,459 @@
+\documentclass{article}
+
+\usepackage{arxiv}
+
+% --- Typography & Encoding ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{xurl}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\emergencystretch=1.5em
+
+% --- Math & Tables ---
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{bm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{enumitem}
+
+\newcommand{\rowdiv}{\arrayrulecolor{black!22}\specialrule{0.35pt}{1.4pt}{1.4pt}\arrayrulecolor{black}}
+\newcommand{\rowdivc}[1]{\arrayrulecolor{black!22}\cmidrule{#1}\arrayrulecolor{black}}
+
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true,linkcolor=vcblue,citecolor=vcblue,urlcolor=vcblue]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\definecolor{vcblue}{RGB}{27, 79, 114}
+\definecolor{vcteal}{RGB}{14, 138, 125}
+
+\renewcommand{\headeright}{Benchmark Report}
+\renewcommand{\undertitle}{Benchmark Report}
+\renewcommand{\shorttitle}{\texttt{vc-benchmark}: Multi-Paradigm Voice Conversion Benchmark}
+
+\title{\texttt{vc-benchmark}: A Rigorous Multi-Paradigm, Multi-Condition, and Forensic Benchmark for Speech and Singing Voice Conversion}
+
+\author{
+  Pascal Aznar \\[1ex]
+  AI Hispano \\[0.5ex]
+  \texttt{\href{mailto:blaise@applio.org}{blaise@applio.org}} \\[1.5ex]
+  {\normalfont\small \textbf{Benchmark \& Implementations:} \href{https://github.com/IAHispano/vc-benchmark}{\texttt{github.com/IAHispano/vc-benchmark}}} \\[0.4ex]
+  {\normalfont\small \textbf{Reference Engine:} \href{https://github.com/IAHispano/HSVC}{\texttt{github.com/IAHispano/HSVC}}}
+}
+
+\date{}
+
+\hypersetup{
+  pdftitle={vc-benchmark: A Rigorous Multi-Paradigm Benchmark for Speech and Singing Voice Conversion},
+  pdfsubject={Voice Conversion Evaluation Benchmark},
+  pdfauthor={Pascal Aznar},
+  pdfkeywords={Voice Conversion, Singing Voice Conversion, Evaluation Benchmark, Acoustic Forensics, Statistical Testing},
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Voice conversion (VC) and singing voice conversion (SVC) papers remain difficult to compare fairly: most evaluations test a single clean speech corpus, reuse the zero-shot conditioning clip as the speaker-verification reference, omit statistical significance testing, or report only English WER and speaker cosine similarity. Such narrow protocols hide severe deployment failures including room-reverb collapse, whisper/singing breakdown, octave folding under pitch transposition, inter-phrase silence leakage, hallucinated voicing on background noise, loudness instability, and offline-only latency.
+
+We introduce \textbf{\texttt{vc-benchmark}}, an open-source, model-agnostic, and statistically rigorous benchmark suite and \textbf{18-implementation algorithm registry spanning 10 neural VC paradigms} (\texttt{vc-benchmark/implementations/}). Inspired by \texttt{pitch-benchmark}, \texttt{vc-benchmark} enforces strictly disjoint conditioning vs.\ enrollment target audio, process-isolated GPU/VRAM profiling, paired non-parametric bootstrap 95\% confidence intervals, Holm--Bonferroni Wilcoxon significance testing, and cross-domain rank-stability diagnostics across three complementary suites totaling \textbf{4,768 multi-condition paired evaluations plus a 18-system cross-lingual ASR showdown}:
+(1)~\textbf{Suite~1 (4,320 paired evaluations)}: 16 systems evaluated across \textbf{9 strictly unseen vocal domains} (multi-accent EN, UK/IE, Spanish, emotional speech, whisper, shout, GTSinger, M4Singer, VocalSet) $\times$ \textbf{5 deterministic acoustic conditions} (clean, $+15$\,dB pink noise, room reverb, mic bandpass, $-12$\,dB attenuation) $\times$ \textbf{3 diverse targets} (female expressive, male speech, alto singer) plus a \textbf{5-probe acoustic forensic battery};
+(2)~\textbf{Suite~2 (448 evaluations)}: explicit pitch-transposition stress testing across $\{-6, 0, +6, +12\}$ semitones; and
+(3)~\textbf{Suite~3 (18 systems)}: matched fine-tuned vs.\ zero-shot cross-lingual English/Spanish ASR showdown on VCTK \texttt{p225}.
+
+Empirical analysis across all 10 paradigms on a single RTX 3060 Ti exposes six systemic findings: (i)~\textbf{Speaker-similarity metrics alone are uncorrelated or negatively correlated with phonetic preservation ($\tau=+0.033$) and pitch fidelity ($\tau=-0.250$)}, despite strong agreement between independent verifiers (WavLM-SV vs.\ WeSpeaker $\rho=0.912$, $p=8.8\times 10^{-7}$); (ii)~\textbf{14 of 14} external zero-shot baselines leak $-34.0$ to $-105.0$\,dBFS during both pure silence and inter-phrase pauses; (iii)~pure broadband pink noise triggers \textbf{43\%--100\% hallucinated voiced frames} in 6 of 14 external models; (iv)~octave-up transposition ($+12$\,st) causes catastrophic octave folding in external SVC systems ($17.0\%$--$50.5\%$ octave error vs.\ $4.1\%$--$4.2\%$ for HSVC V5); (v)~room reverberation degrades all 16 systems by $11$--$29$ points; and (vi)~cross-utterance loudness spreads by $\pm 3.2$--$9.9$\,dB LUFS in external models vs.\ $\pm 1.23$\,dB in HSVC V5. All code, pinned implementations, raw archives, and HTML diagnostic reporters are MIT-licensed at \url{https://github.com/IAHispano/vc-benchmark}.
+\end{abstract}
+
+\keywords{Voice Conversion \and Singing Voice Conversion \and Benchmark \and Acoustic Forensics \and Reproducibility}
+
+% =============================================================================
+% 1. INTRODUCTION
+% =============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Open-source voice conversion (VC) and singing voice conversion (SVC) have rapidly diversified into at least ten distinct architectural paradigms: transposed-convolution source--filter GANs (RVC v2~\citep{rvc}), VITS with self-supervised bottlenecks (FreeVC~\citep{li2023freevc}, FreeSVC~\citep{ferreira2025freesvc}), normalizing flows (OpenVoice v2~\citep{qin2023openvoice}), hierarchical VAEs with super-resolution (HierSpeech++~\citep{lee2025hierspeechpp}), non-parametric and linear SSL projection (kNN-VC~\citep{baas2023knnvc}, LinearVC~\citep{kamper2025linearvc}), single-pass discrete-token vocoders (vec2wav~2.0~\citep{guo2025vec2wav2}), factorized speech codecs (FACodec~v2~\citep{ju2024naturalspeech3}), causal token flow-matching (Chatterbox S3Gen~\citep{chatterbox2025}), multi-step diffusion/flow transformers with RL alignment (Seed-VC~\citep{liu2024seedvc}, YingMusic-SVC~\citep{chen2025yingmusicsvc}, ShiroRVC~\citep{shirorvc2026}), 1-NFE causal MeanFlow streaming (MeanVC2~\citep{ma2026meanvc2}), and causal harmonic--spectral iSTFT synthesis (HSVC).
+
+Despite this diversity, published numbers across papers are rarely comparable for four structural reasons:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1.5pt]
+  \item \textbf{Single-condition clean-speech bias:} Most evaluations test only clean English speech (e.g., VCTK/LibriTTS), hiding severe breakdowns on whispering, shouting, singing vibrato/falsetto, cross-lingual speech, room reverberation, and background noise.
+  \item \textbf{Reference-memorization leakage:} Zero-shot VC papers frequently score speaker similarity against the same clip (or same recording session) passed as the conditioning prompt rather than strictly disjoint enrollment utterances.
+  \item \textbf{Unmeasured acoustic and transposition failures:} Standard WER + speaker-cosine tables miss inter-phrase silence noise leakage, 200\,Hz STFT comb buzz, spurious voicing on background noise, octave folding under $\pm 6$--$12$\,st transposition, 16\,kHz band-limiting, and $\pm 5$--$10$\,dB utterance loudness swings.
+  \item \textbf{Missing statistical power and process isolation:} Point estimates without paired bootstrap confidence intervals or family-wise multiple-testing corrections overstate marginal differences, while running conflicting repositories in a shared process contaminates GPU VRAM measurements.
+\end{enumerate}
+
+Inspired by the rigorous factorial design of \texttt{pitch-benchmark}~\citep{nieradzik2026pitchbenchmark}, we present \textbf{\texttt{vc-benchmark}}: a reproducible evaluation framework and \textbf{18-implementation algorithm registry} (\Cref{tab:implementations}) executed via strictly isolated per-model subprocesses (\texttt{scripts/run\_isolated\_suite.py}) under one frozen 48\,kHz measurement stack.
+
+% =============================================================================
+% 2. BENCHMARK DESIGN & METHODOLOGY
+% =============================================================================
+\section{Benchmark Design, Protocols, and Forensic Methodology}
+\label{sec:design}
+
+\texttt{vc-benchmark} enforces a canonical 48\,kHz interface (\texttt{BENCH\_SR = 48000}). Every implementation converts audio at its own native sample rate (16--48\,kHz) and resamples uniformly via \texttt{soxr}-VHQ so bandwidth ceilings, timing drift, and spectral artifacts are measured without evaluator bias.
+
+\subsection{Three Complementary Evaluation Suites}
+
+Rather than relying on a single split, \texttt{vc-benchmark} evaluates systems across three orthogonal suites:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Suite~1 — Multi-Corpus $\times$ Multi-Condition $\times$ Multi-Target Matrix (4,320 paired evaluations):} Evaluates all 16 zero-shot and multi-speaker implementations across:
+  \begin{itemize}[leftmargin=1.3em,itemsep=1pt]
+    \item \textbf{9 strictly unseen vocal domains} (2 stratified speakers/clips per domain = 18 held-out clips, 103.5\,s total): \texttt{unseen\_vctk} (multi-accent EN), \texttt{unseen\_uk} (UK/IE dialects), \texttt{unseen\_spanish} (Rioplatense ES), \texttt{unseen\_ears\_speech} (anechoic expressive), \texttt{unseen\_ears\_whisper} (pure unvoiced whisper), \texttt{unseen\_ears\_shout} (extreme yelling), \texttt{unseen\_gtsinger} (EN/ES/JA singing techniques), \texttt{unseen\_m4singer} (Mandarin lyrical soprano/tenor), and \texttt{unseen\_vocalset} (belt, breathy, vibrato, trill).
+    \item \textbf{5 deterministic acoustic recording conditions} (MD5-seeded per clip): \texttt{clean} (48\,kHz studio), \texttt{quiet\_m12db} ($-12$\,dB attenuation), \texttt{mic\_bandlimit} (250\,Hz--7.5\,kHz headset bandpass), \texttt{noisy\_snr15} ($+15$\,dB $1/f$ pink noise), and \texttt{reverb\_room} (synthetic RIR, $\mathrm{RT}_{60}=0.35$\,s).
+    \item \textbf{3 diverse target voices with disjoint conditioning vs.\ enrollment audio:} \texttt{exp\_ex01} (female expressive), \texttt{vctk\_p232} (male English speech), and \texttt{gt\_EN-Alto-1} (expressive alto singer). For every target, even-indexed utterances form the conditioning prompt ($\le 12$\,s) while strictly disjoint odd-indexed utterances ($\le 15$\,s) form the speaker-verification enrollment reference, eliminating self-reference leakage.
+  \end{itemize}
+  \item \textbf{Suite~2 — Pitch-Transposition Stress Suite (448 paired evaluations):} Evaluates 6 F0-controllable systems plus 1 non-F0 control (\texttt{Seed-VC Speech}) across $\{-6, 0, +6, +12\}$ semitones on \texttt{unseen\_vctk}, \texttt{unseen\_gtsinger}, \texttt{unseen\_m4singer}, and \texttt{unseen\_vocalset} targeting \texttt{gt\_EN-Alto-1} and \texttt{vctk\_p232}.
+  \item \textbf{Suite~3 — Matched Fine-Tuned vs.\ Zero-Shot Cross-Lingual ASR Showdown (18 systems):} Evaluates 4 fine-tuned 44.1--48\,kHz systems (\texttt{HSVC V5}, \texttt{HSVC v4.1}, \texttt{RVC v2}, \texttt{ShiroRVC Nagi2} trained on identical 213 VCTK \texttt{p225} clips) alongside all 15 zero-shot systems (disjoint 10\,s \texttt{p225} prompt) on unseen EN speech (52 clips), 16\,kHz cross-lingual FLEURS Spanish speech (40 clips), and multilingual singing (36 clips), scored with frozen greedy \texttt{wav2vec2} CTC WER/CER.
+\end{enumerate}
+
+\subsection{Metrics, 5-Probe Acoustic Forensics, and Statistical Rigor}
+
+Every utterance is scored against its clean source and disjoint target enrollment across: active-frame \textbf{ContentVec cosine similarity}, \textbf{RMVPE Pitch F1@50\,c}, \textbf{median F0 cents error}, \textbf{octave-jump error rate (\%)} ($|\Delta c|\in[1100,1300]$), \textbf{voiced dropout rate (\%)}, \textbf{10\,ms log-RMS Pearson correlation}, \textbf{ITU-R BS.1770-4 integrated loudness (LUFS)}, \textbf{dual independent speaker verification} (\texttt{microsoft/wavlm-base-plus-sv}~\citep{chen2022wavlm} and \texttt{WeSpeaker ResNet34-LM}~\citep{wang2023wespeaker}), and the composite \textbf{VC Score} (0--100: 35\% ContentVec, 25\% Pitch F1@50\,c, 15\% RMS Corr, 25\% WavLM-SV).
+
+Each system additionally undergoes \textbf{5 deterministic acoustic forensic probes} plus \textbf{isolated GPU compute profiling} (5-round median $\pm$ MAD offline $\times$RT, live 80\,ms streaming $p_{50}/p_{95}$, and \texttt{torch.cuda.max\_memory\_allocated()}):
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item \textbf{Pure Digital Silence (2\,s zeros):} True silence floor in dBFS ($-240.0$\,dBFS = exact digital zero).
+  \item \textbf{Inter-Phrase Pauses (4 $\times$ 0.4\,s harmonic bursts + 0.4\,s silence):} Silence leakage inside quiet gaps right after voiced speech (catches vocoder ringing tails missed by steady silence probes).
+  \item \textbf{Logarithmic Sweep (3\,s, 80--16,000\,Hz):} 200\,Hz STFT comb prominence (dB) and matched-band 8--16\,kHz air retention (dB relative to 0.1--4\,kHz on canonical 48\,kHz output, avoiding Nyquist clamping bias).
+  \item \textbf{Broadband Pink Noise (2\,s at $-20$\,dBFS):} Spurious hallucinated voicing rate (\% of frames with RMVPE $f_0 > 40$\,Hz).
+  \item \textbf{Impulse Click Train (2\,s, 4 Gaussian clicks):} Crest-factor change ($\Delta$Crest dB; negative values indicate transient smearing/ringing).
+\end{enumerate}
+
+All rankings report seeded non-parametric \textbf{bootstrap 95\% confidence intervals} (1,000 resamples), \textbf{pairwise two-sided Wilcoxon signed-rank tests with Holm--Bonferroni correction} ($\alpha=0.05$)~\citep{holm1979bonferroni} over all $\binom{16}{2}=120$ pairs, and \textbf{Kendall's $\tau$ / Spearman's $\rho$} cross-domain and inter-metric rank correlations.
+
+\begin{table}[t]
+\centering
+\caption{All 18 reproducible algorithm implementations in \texttt{vc-benchmark/implementations/} spanning 10 neural VC paradigms.}
+\label{tab:implementations}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllrr@{}}
+\toprule
+\textbf{Implementation Key} & \textbf{Paradigm} & \textbf{Upstream Repo (Pinned Commit)} & \textbf{Streaming} & \textbf{Native SR} & \textbf{Suites} \\
+\midrule
+\texttt{hsvc\_v5} & Causal Harmonic-Spectral iSTFT + SpIn-v2 & \texttt{IAHispano/HSVC} (\texttt{main}) & Causal 80\,ms (50\,ms) & 48\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{hsvc\_v5\_oneshot} & Causal Harmonic-Spectral + 2.6M RefEnc & \texttt{IAHispano/HSVC} (\texttt{main}) & Causal 80\,ms (50\,ms) & 48\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{rvc\_v2} & VITS + NSF-HiFi-GAN + FAISS & \texttt{IAHispano/Applio} (\texttt{main}) & Chunked SOLA & 48\,kHz & 3 (FT) \\
+\rowdiv
+\texttt{shiro\_rvc} & Rectified Flow + Nagi2 Vocoder & \texttt{ShiromiyaG/ShiroRVC} (\texttt{main}) & Offline & 44.1\,kHz & 3 (FT) \\
+\rowdiv
+\texttt{yingmusic\_svc} & Flow-GRPO RL DiT + BigVGAN v2 (25 ODE) & \texttt{GiantAILab/YingMusic-SVC} (\texttt{4974a80}) & Offline & 44.1\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{seed\_vc\_singing} & F0-Cond.\ Flow DiT + BigVGAN v2 (25 ODE) & \texttt{Plachtaa/seed-vc} (\texttt{51383ef}) & Offline & 44.1\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{seed\_vc\_speech} & U-ViT Flow DiT + BigVGAN v2 (25 ODE) & \texttt{Plachtaa/seed-vc} (\texttt{51383ef}) & Offline & 22.05\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{chatterbox\_s3gen} & Discrete S3Tokens + Causal CFM + HiFT & \texttt{resemble-ai/chatterbox} (\texttt{ab55923}) & Chunked ($\sim$400\,ms) & 24\,kHz & 1, 3 \\
+\rowdiv
+\texttt{hierspeechpp\_48k} & Hierarchical VAE (16k) + SpeechSR-48k & \texttt{sh-lee-prml/HierSpeechpp} (\texttt{318c633}) & Offline & 48\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{freesvc} & SPIN + RMVPE + VITS + HiFi-GAN & \texttt{freds0/free-svc} (\texttt{79fb573}) & Offline & 24\,kHz & 1, 2, 3 \\
+\rowdiv
+\texttt{meanvc2\_1nfe} / \texttt{3nfe} & 1/3-NFE Causal MeanFlow DiT + Vocos & \texttt{ASLP-lab/MeanVC2} (\texttt{13acf84}) & Causal 40+40\,ms & 16\,kHz & 1, 3 \\
+\rowdiv
+\texttt{vec2wav2} & Single-Pass Prompted Discrete Vocoder & \texttt{cantabile-kwok/vec2wav2.0} (\texttt{60ce3de}) & Offline & 24\,kHz & 1, 3 \\
+\rowdiv
+\texttt{facodec\_v2} & Factorized Neural Speech Codec (6 VQ) & \texttt{lifeiteng/ns3\_facodec} (\texttt{aac16b7}) & Offline & 16\,kHz & 1, 3 \\
+\rowdiv
+\texttt{freevc24} & VITS + WavLM-Large + GE2E & \texttt{OlaWod/FreeVC} (\texttt{60032a7}) & Offline & 24\,kHz & 1, 3 \\
+\rowdiv
+\texttt{knn\_vc} & Non-Parametric WavLM-L6 k-NN + HiFi-GAN & \texttt{bshall/knn-vc} (\texttt{c616845}) & Offline & 16\,kHz & 1, 3 \\
+\rowdiv
+\texttt{linearvc} & Closed-Form Ridge SSL + HiFi-GAN & \texttt{kamperh/linearvc} (\texttt{d681fae}) & Offline & 16\,kHz & 1, 3 \\
+\rowdiv
+\texttt{openvoice\_v2} & Normalizing Flow + HiFi-GAN & \texttt{myshell-ai/OpenVoice} (\texttt{74a1d14}) & Offline & 22.05\,kHz & 1, 3 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+% 3. SUITE 1: 4,320-EVAL MULTI-CORPUS, MULTI-CONDITION, MULTI-TARGET RESULTS
+% =============================================================================
+\section{Suite 1: Multi-Domain, Multi-Condition, and Forensic Results}
+\label{sec:suite1}
+
+All 16 implementations were executed in isolated subprocesses on a single NVIDIA GeForce RTX 3060 Ti (8\,GB) and AMD Ryzen 5 5600 (PyTorch 2.11+cu128). \Cref{tab:suite1} presents the complete 4,320-evaluation leaderboard with bootstrap 95\% CIs and Holm--Bonferroni significance across all 120 pairs, while \Cref{tab:forensics} reports the 5-probe acoustic forensic battery and isolated speed/VRAM/streaming profiles.
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Suite 1 Overall Leaderboard} (16 systems $\times$ 9 unseen corpora $\times$ 5 conditions $\times$ 3 disjoint targets = 4,320 paired evaluations; 95\% bootstrap CIs; Holm--Bonferroni Wilcoxon Beats/Loses/Undet.\ at $\alpha=0.05$).}
+\label{tab:suite1}
+\scriptsize
+\setlength{\tabcolsep}{2.3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{VC Score $\uparrow$} & \textbf{B/L/U} & \textbf{CV $\uparrow$} & \textbf{F1@50c $\uparrow$} & \textbf{Cents $\downarrow$} & \textbf{Oct\% $\downarrow$} & \textbf{RMS $\uparrow$} & \textbf{WL-SV $\uparrow$} & \textbf{WeSpk $\uparrow$} & \textbf{LUFS SD $\downarrow$} & \textbf{xRT $\uparrow$} \\
+\midrule
+\textbf{HSVC V5 (48k, Multi-Spk)} & \textbf{67.8 $\pm$ 1.8} & \textbf{14/0/1} & \textbf{0.848} & 0.784 & 15.4 & \textbf{1.31} & 0.916 & 0.797 & 0.294 & \textbf{1.23} & 79.1 \\
+\rowdiv
+\textbf{HSVC V5 One-Shot (48k)} & 67.6 $\pm$ 1.8 & \textbf{14/0/1} & 0.842 & \textbf{0.804} & \textbf{14.0} & 1.33 & \textbf{0.918} & 0.794 & 0.234 & 3.41 & 78.4 \\
+\rowdiv
+YingMusic-SVC (44.1k, 25 ODE) & 64.6 $\pm$ 1.8 & 13/2/0 & 0.831 & 0.684 & 104.3 & 4.64 & 0.850 & 0.845 & 0.423 & 7.21 & 3.4 \\
+\rowdiv
+Seed-VC Singing (44.1k, 25 ODE) & 63.9 $\pm$ 1.8 & 12/3/0 & 0.826 & 0.686 & 33.2 & 2.26 & 0.845 & 0.843 & 0.407 & 7.59 & 3.4 \\
+\rowdiv
+HierSpeech++ (48k) & 55.7 $\pm$ 2.5 & 11/4/0 & 0.770 & 0.514 & 365.0 & 19.58 & 0.880 & 0.824 & 0.418 & 4.65 & 8.3 \\
+\rowdiv
+FACodec v2 (16k) & 53.5 $\pm$ 2.1 & 10/5/0 & 0.788 & 0.358 & 714.7 & 42.67 & 0.913 & 0.816 & 0.337 & 6.11 & 42.9 \\
+\rowdiv
+FreeSVC (24k) & 49.3 $\pm$ 1.9 & 7/6/2 & 0.776 & 0.596 & 42.0 & 1.83 & 0.868 & 0.673 & 0.083 & 5.35 & 107.7 \\
+\rowdiv
+Seed-VC Speech (22k, 25 ODE) & 48.2 $\pm$ 1.6 & 7/6/2 & 0.818 & 0.035 & 861.4 & 6.73 & 0.828 & \textbf{0.872} & \textbf{0.496} & 3.98 & 5.7 \\
+\rowdiv
+Chatterbox S3Gen (24k) & 47.9 $\pm$ 1.6 & 7/6/2 & 0.831 & 0.050 & 629.7 & 9.14 & 0.816 & 0.844 & 0.474 & 7.19 & 8.4 \\
+\rowdiv
+FreeVC-24 (24k) & 44.5 $\pm$ 1.9 & 6/9/0 & 0.799 & 0.039 & 773.2 & 8.85 & 0.807 & 0.826 & 0.383 & 6.32 & 66.5 \\
+\rowdiv
+OpenVoice v2 (22k) & 41.7 $\pm$ 1.9 & 5/10/0 & 0.760 & 0.055 & 796.3 & 5.98 & 0.851 & 0.804 & 0.264 & 9.10 & 109.9 \\
+\rowdiv
+vec2wav 2.0 (24k) & 40.3 $\pm$ 1.6 & 3/11/1 & 0.723 & 0.044 & 782.9 & 3.52 & 0.867 & 0.834 & 0.459 & 3.19 & 28.4 \\
+\rowdiv
+MeanVC 2 (1-NFE, 16k) & 39.8 $\pm$ 1.5 & 3/11/1 & 0.714 & 0.050 & 588.4 & 6.59 & 0.800 & 0.864 & 0.470 & 3.22 & 5.1 \\
+\rowdiv
+MeanVC 2 (3-NFE, 16k) & 38.2 $\pm$ 1.5 & 2/13/0 & 0.708 & 0.048 & 562.6 & 6.89 & 0.771 & 0.866 & 0.457 & 3.86 & 2.3 \\
+\rowdiv
+kNN-VC (16k) & 34.2 $\pm$ 1.7 & 1/14/0 & 0.681 & 0.044 & 668.4 & 5.55 & 0.804 & 0.777 & 0.335 & 9.89 & \textbf{126.0} \\
+\rowdiv
+LinearVC (16k) & 32.1 $\pm$ 1.6 & 0/15/0 & 0.641 & 0.043 & 656.8 & 5.47 & 0.790 & 0.799 & 0.336 & 9.40 & 114.6 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_robustness_domains.pdf}
+  \caption{\textbf{Suite 1 Multi-Condition and 9-Corpus Unseen Domain Heatmaps (4,320 evaluations).} (a) Composite VC Score across clean and 4 deterministic acoustic degradations; room reverberation is the hardest universal bottleneck. (b) Clean breakdown across all 9 strictly unseen vocal domains; whisper and VocalSet expose severe fragility across speech-only and VAE/codec systems.}
+  \label{fig:robustness}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_significance_and_pareto.pdf}
+  \caption{\textbf{Statistical Dominance and Speed--Quality Frontier (Suite 1).} (a) Full $16\times 16$ pairwise Holm--Bonferroni Wilcoxon significance matrix ($\alpha=0.05$; green `W' = row beats column, red `L' = loses, grey `$\cdot$' = undetermined). (b) Offline throughput on RTX 3060 Ti (log scale) vs.\ overall multi-domain VC Score across all 16 systems.}
+  \label{fig:sig-pareto}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{5-Probe Acoustic Forensics, Model Footprint, and Isolated Compute Profiling} (RTX 3060 Ti, 10\,s probe, 5-round median $\pm$ MAD; HF 8--16\,kHz is matched-band relative to 0.1--4\,kHz on canonical 48\,kHz output).}
+\label{tab:forensics}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{Params} & \textbf{Sil (dB) $\downarrow$} & \textbf{Pause (dB) $\downarrow$} & \textbf{Comb $\downarrow$} & \textbf{HF 8--16k $\uparrow$} & \textbf{Pink V\% $\downarrow$} & \textbf{Click $\Delta$Cr} & \textbf{xRT $\uparrow$} & \textbf{80ms p50/p95} & \textbf{VRAM} \\
+\midrule
+\textbf{HSVC V5 (48k, Multi-Spk)} & \textbf{21.8\,M} & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.96 & $-$25.0 & 33.3\% & $-$3.6 & 79.1$\pm$0.2 & \textbf{9.9 / 14.4\,ms} & 1643 \\
+\rowdiv
+\textbf{HSVC V5 One-Shot (48k)} & 24.4\,M & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.54 & $-$24.7 & 4.5\% & $-$3.0 & 78.4$\pm$0.2 & \textbf{9.9 / 14.3\,ms} & 1654 \\
+\rowdiv
+YingMusic-SVC (44.1k) & 400.0\,M & $-$57.5 & $-$56.5 & 1.33 & $-$35.5 & \textbf{0.0\%} & $-$2.0 & 3.4$\pm$0.0 & --- & 2234 \\
+\rowdiv
+Seed-VC Singing (44.1k) & 413.5\,M & $-$73.5 & $-$64.7 & \textbf{0.11} & $-$33.0 & \textbf{0.0\%} & +0.1 & 3.4$\pm$0.0 & --- & 2279 \\
+\rowdiv
+HierSpeech++ (48k) & 414.5\,M & $-$48.9 & $-$52.1 & 1.22 & \textbf{$-$21.7} & 100.0\% & $-$6.5 & 8.3$\pm$0.1 & --- & 2318 \\
+\rowdiv
+FACodec v2 (16k) & 109.7\,M & $-$89.2 & $-$88.6 & 1.61 & $-$65.4 & 60.2\% & $-$1.6 & 42.9$\pm$1.5 & --- & 879 \\
+\rowdiv
+FreeSVC (24k) & 153.3\,M & $-$97.1 & $-$97.9 & 2.29 & $-$30.8 & 44.3\% & $-$1.1 & 107.7$\pm$0.7 & --- & 1913 \\
+\rowdiv
+Seed-VC Speech (22k) & 310.3\,M & $-$51.5 & $-$46.4 & 2.43 & $-$24.6 & 43.0\% & $-$7.9 & 5.7$\pm$0.0 & --- & 1440 \\
+\rowdiv
+Chatterbox S3Gen (24k) & 263.9\,M & $-$53.9 & $-$105.0 & 3.84 & $-$26.4 & 91.0\% & +0.3 & 8.4$\pm$0.0 & --- & 1313 \\
+\rowdiv
+FreeVC-24 (24k) & 356.2\,M & $-$54.1 & $-$53.5 & 1.83 & $-$35.6 & 3.0\% & $-$8.0 & 66.5$\pm$1.1 & --- & 1741 \\
+\rowdiv
+OpenVoice v2 (22k) & 32.8\,M & $-$79.0 & $-$74.6 & 1.17 & $-$25.3 & 92.5\% & $-$1.4 & 109.9$\pm$0.6 & --- & \textbf{429} \\
+\rowdiv
+vec2wav 2.0 (24k) & 46.5\,M & $-$34.0 & $-$58.9 & 2.06 & $-$27.7 & 75.4\% & $-$4.4 & 28.4$\pm$0.4 & --- & 1785 \\
+\rowdiv
+MeanVC 2 (1-NFE, 16k) & 83.4\,M & $-$91.0 & $-$93.2 & 1.02 & $-$84.3 & 1.6\% & $-$3.8 & 5.1$\pm$0.1 & --- & 1608 \\
+\rowdiv
+MeanVC 2 (3-NFE, 16k) & 83.4\,M & $-$91.8 & $-$93.6 & 1.93 & $-$68.6 & \textbf{0.0\%} & +0.1 & 2.3$\pm$0.1 & --- & 1608 \\
+\rowdiv
+kNN-VC (16k) & 332.0\,M & $-$76.9 & $-$78.0 & 2.38 & $-$97.9 & \textbf{0.0\%} & $-$0.8 & \textbf{126.0$\pm$0.5} & --- & 1534 \\
+\rowdiv
+LinearVC (16k) & 332.0\,M & $-$69.5 & $-$78.0 & 1.46 & $-$98.9 & 0.5\% & $-$1.5 & 114.6$\pm$1.5 & --- & 1534 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_forensics_battery.pdf}
+  \caption{\textbf{Acoustic Forensics and Loudness Consistency (Suite 1).} (a) Pure digital silence suppression vs.\ inter-phrase pause suppression ($-$dBFS, higher = quieter). (b) Spurious voiced-frame hallucination rate on pure broadband pink noise. (c) Cross-utterance ITU-R BS.1770-4 loudness standard deviation across 270 paired conversions per model.}
+  \label{fig:forensics}
+\end{figure}
+
+\subsection{Degradation Robustness, Rank Stability, and Evaluator Reliability}
+
+\Cref{fig:robustness}a shows that \textbf{room reverberation (\texttt{reverb\_room})} is the single harshest degradation across all 16 architectures, dropping scores by $11.1$--$28.0$ points relative to \texttt{clean}. Interestingly, multi-step flow-matching DiTs (\texttt{Seed-VC Singing} $-6.6$ mean degraded drop; \texttt{YingMusic-SVC} $-7.0$) exhibit smaller relative degradation drops than single-pass feed-forward systems (\texttt{OpenVoice v2} $-13.8$, \texttt{FACodec v2} $-13.1$, \texttt{HierSpeech++} $-10.7$, \texttt{HSVC V5} $-9.9$), acting as implicit dereverberators at the cost of $23\times$ slower offline inference ($3.4\times$\,RT vs.\ $79.1\times$\,RT) and $18\times$ larger parameter counts ($400$--$414$\,M vs.\ $21.8$\,M).
+
+\Cref{tab:rankstab} quantifies rank stability and inter-metric correlation across all 16 systems. Two results stand out:
+\begin{itemize}[leftmargin=1.5em,itemsep=1.5pt]
+  \item \textbf{Dual speaker verifiers agree strongly:} Across 4,320 paired conversions, \texttt{WavLM-SV} and \texttt{WeSpeaker ResNet34-LM} exhibit strong rank concordance ($\rho=+0.912$, $\tau=+0.767$, $p<5\times 10^{-6}$).
+  \item \textbf{Speaker similarity alone does not predict VC quality:} Ranking systems by target speaker cosine yields \emph{zero} correlation with phonetic preservation ($\tau=+0.033$, $p=0.905$) and a \emph{negative} correlation with pitch accuracy ($\tau=-0.250$, $\rho=-0.341$), because non-F0 speech models (\texttt{Seed-VC Speech}, \texttt{MeanVC2}, \texttt{Chatterbox}) overwrite source pitch to match target speaker pitch statistics---boosting SV ($0.84$--$0.87$) while destroying pitch continuity ($0.035$--$0.050$ F1). Conversely, zero-shot timbre transfer remains an open gap for \texttt{HSVC V5 One-Shot} ($0.794$ WL / $0.234$ WeSpeaker vs.\ $0.845/0.423$ for \texttt{YingMusic-SVC}), which fine-tuning closes completely (\Cref{sec:suite3}).
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Cross-Domain, Cross-Condition, and Inter-Metric Rank Stability} across all 16 Suite 1 systems (4,320 paired evaluations).}
+\label{tab:rankstab}
+\scriptsize
+\setlength{\tabcolsep}{6.0pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Ranking Comparison} & \textbf{$n$} & \textbf{Kendall's $\tau$} & \textbf{Spearman's $\rho$} & \textbf{$p$-value ($\rho$)} \\
+\midrule
+Clean vs.\ Degraded Mean (VC Score) & 16 & $+0.933$ & $+0.982$ & $1.36\times 10^{-11}$ \\
+\rowdiv
+Speech vs.\ Singing (VC Score) & 16 & $+0.883$ & $+0.971$ & $4.72\times 10^{-10}$ \\
+\rowdiv
+Speech vs.\ Whisper/Shout (VC Score) & 16 & $+0.800$ & $+0.935$ & $1.07\times 10^{-7}$ \\
+\rowdiv
+WavLM-SV vs.\ WeSpeaker ResNet34-LM & 16 & $+0.767$ & $+0.912$ & $8.82\times 10^{-7}$ \\
+\rowdiv
+ContentVec Phonetic vs.\ Speaker SV & 16 & $+0.033$ & $+0.032$ & $0.905$ \\
+\rowdiv
+Pitch F1@50\,c vs.\ Speaker SV & 16 & $-0.250$ & $-0.341$ & $0.196$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================
+% 4. SUITE 2: PITCH-TRANSPOSITION STRESS TEST
+% =============================================================================
+\section{Suite 2: Pitch-Transposition Stress Test (\texorpdfstring{$-6, 0, +6, +12$\,st}{-6, 0, +6, +12 st})}
+\label{sec:suite2}
+
+Practical singing and cross-gender conversion routinely require $\pm 6$ to $+12$ semitone transposition. \Cref{tab:suite2} and \Cref{fig:pitch} evaluate all 6 F0-controllable architectures (plus \texttt{Seed-VC Speech} as a non-F0 control) across 448 paired transpositions spanning 1.5 octaves.
+
+While all F0-conditioned models perform reasonably at $0$\,st, \textbf{octave-up transposition ($+12$\,st) exposes severe octave folding across every external paradigm}: \texttt{FreeSVC} collapses to $0.241$ F1 ($50.5\%$ octave error, $1046.5$\,c median error), \texttt{HierSpeech++} to $0.120$ F1 ($37.4\%$ octave error), \texttt{YingMusic-SVC} to $0.558$ F1 ($28.9\%$ octave error, $393.1$\,c), and \texttt{Seed-VC Singing} to $0.659$ F1 ($17.0\%$ octave error, $241.9$\,c). Because \texttt{HSVC V5} drives its harmonic phase synthesizer directly from the transposed F0 trajectory, both \texttt{HSVC V5 Multi-Spk} and \texttt{HSVC V5 One-Shot} hold $0.901$--$0.955$ Pitch F1 and $4.6$--$5.7$\,c median error across the entire $[-6, +12]$\,st range ($5$--$0$ Holm--Bonferroni wins).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Suite 2 Pitch-Transposition Stress Test} (448 evaluations across \texttt{VCTK}, \texttt{GTSinger}, \texttt{M4Singer}, \texttt{VocalSet} $\times$ 2 targets; reporting Pitch F1@50\,c and octave-error \% per shift).}
+\label{tab:suite2}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{VC Score $\uparrow$} & \textbf{B/L/U} & \multicolumn{2}{c}{\textbf{$-$6\,st}} & \multicolumn{2}{c}{\textbf{0\,st}} & \multicolumn{2}{c}{\textbf{+6\,st}} & \multicolumn{2}{c}{\textbf{+12\,st (Oct Up)}} \\
+\rowdivc{4-5}\rowdivc{6-7}\rowdivc{8-9}\rowdivc{10-11}
+& & & F1 $\uparrow$ & Oct\% $\downarrow$ & F1 $\uparrow$ & Oct\% $\downarrow$ & F1 $\uparrow$ & Oct\% $\downarrow$ & F1 $\uparrow$ & Oct\% $\downarrow$ \\
+\midrule
+\textbf{HSVC V5 (48k, Multi-Spk)} & \textbf{72.8 $\pm$ 3.6} & \textbf{5/0/1} & 0.901 & \textbf{0.0} & 0.932 & \textbf{0.0} & 0.949 & \textbf{0.0} & 0.918 & 4.2 \\
+\rowdiv
+\textbf{HSVC V5 One-Shot (48k)} & 72.3 $\pm$ 3.5 & \textbf{5/0/1} & \textbf{0.925} & \textbf{0.0} & \textbf{0.949} & \textbf{0.0} & \textbf{0.955} & \textbf{0.0} & \textbf{0.922} & \textbf{4.1} \\
+\rowdiv
+Seed-VC Singing (44.1k, 25 ODE) & 64.7 $\pm$ 3.5 & 3/2/1 & 0.803 & 2.2 & 0.849 & 1.1 & 0.814 & 5.4 & 0.659 & 17.0 \\
+\rowdiv
+YingMusic-SVC (44.1k, 25 ODE) & 64.1 $\pm$ 4.1 & 3/2/1 & 0.796 & 3.9 & 0.807 & 5.1 & 0.775 & 11.5 & 0.558 & 28.9 \\
+\rowdiv
+HierSpeech++ (48k) & 54.0 $\pm$ 4.4 & 1/4/1 & 0.469 & 31.3 & 0.594 & 25.9 & 0.375 & 17.2 & 0.120 & 37.4 \\
+\rowdiv
+FreeSVC (24k) & 52.3 $\pm$ 3.7 & 1/4/1 & 0.676 & 1.0 & 0.793 & 0.4 & 0.701 & 9.2 & 0.241 & 50.5 \\
+\rowdiv
+Seed-VC Speech (Non-F0 Ctrl) & 47.8 $\pm$ 2.9 & 0/6/0 & 0.018 & 11.9 & 0.025 & 8.1 & 0.040 & 7.1 & 0.029 & 5.6 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_pitch_transposition.pdf}
+  \caption{\textbf{Suite 2 Pitch-Transposition Stress Test (448 evaluations).} (a) Pitch continuity F1@50\,c with 95\% bootstrap CIs across $[-6, +12]$\,st. (b) Octave-folding error rate (\%) showing steep collapse at $+12$\,st in external F0-conditioned models.}
+  \label{fig:pitch}
+\end{figure}
+
+% =============================================================================
+% 5. SUITE 3: FINE-TUNED VS ZERO-SHOT CROSS-LINGUAL ASR SHOWDOWN
+% =============================================================================
+\section{Suite 3: Matched Fine-Tuned vs.\ Zero-Shot Cross-Lingual ASR Showdown}
+\label{sec:suite3}
+
+To connect our multi-target zero-shot benchmark with fine-tuned community deployment (\texttt{RVC v2}, \texttt{ShiroRVC}, \texttt{HSVC}), \Cref{tab:suite3} compares all 18 systems on VCTK \texttt{p225} with frozen greedy wav2vec2 CTC WER on unseen English (52 clips) and cross-lingual 16\,kHz Spanish speech (40 clips).
+
+Fine-tuning closes the speaker-transfer gap decisively: \texttt{HSVC V5 (100e)} reaches $0.903$ WavLM-SV / $0.658$ WeSpeaker on English and $0.829$ on singing (within $0.005$--$0.017$ of \texttt{RVC v2} at $200$ epochs) while cutting English WER from $9.70\%$ to $7.27\%$--$7.56\%$, cutting Spanish WER from $21.22\%$ to $13.84\%$--$15.40\%$, eliminating silence noise ($-240.0$ vs.\ $-52.8$\,dBFS) and comb buzz ($-1.79$ vs.\ $5.34$\,dB), and running $4\times$ faster ($41.2\times$ vs.\ $10.3\times$\,RT) with native 80\,ms causal streaming. Across all 18 systems, our FAISS sweep (\texttt{ir=0.0/0.30/0.75}) also highlights a key cross-lingual caveat: aggressive retrieval from a monolingual English index (\texttt{ir=0.75}) pulls Spanish phonemes into English clusters ($29.68\%$ ES WER), whereas \texttt{ir=0.0}--$0.30$ preserves cross-lingual intelligibility ($13.84\%$--$15.40\%$).
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Suite 3 Matched \texttt{p225} Cross-Lingual ASR Showdown} (all 18 systems; EN 52 / ES 40 / Sing 36; greedy wav2vec2 CTC WER and dual SV against 20-clip held-out enrollment centroid).}
+\label{tab:suite3}
+\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+\textbf{System} & \textbf{Mode} & \textbf{SR} & \textbf{EN WER $\downarrow$} & \textbf{ES WER $\downarrow$} & \textbf{EN WL $\uparrow$} & \textbf{EN We $\uparrow$} & \textbf{ES We $\uparrow$} & \textbf{Sg WL $\uparrow$} & \textbf{Sg F1 $\uparrow$} & \textbf{Comb $\downarrow$} \\
+\midrule
+RVC v2 (200e, \texttt{ir=0.75}) & FT & 48k & 9.70\% & 21.22\% & \textbf{0.920} & \textbf{0.731} & \textbf{0.715} & \textbf{0.834} & 0.908 & 5.34 \\
+\rowdiv
+ShiroRVC Nagi2 (\texttt{ir=0.75}) & FT & 44.1k & 6.69\% & 18.36\% & 0.896 & 0.655 & 0.639 & 0.780 & 0.953 & 1.43 \\
+\rowdiv
+HSVC v4.1 CVec (100e, \texttt{ir=0.75}) & FT & 48k & 7.27\% & 17.75\% & 0.906 & 0.666 & 0.630 & 0.820 & 0.951 & 2.88 \\
+\rowdiv
+\textbf{HSVC V5 (100e, \texttt{ir=0.0 / 0.30})} & FT & \textbf{48k} & 7.27 / 7.56\% & 13.84 / 15.40\% & 0.845 / 0.867 & 0.623 / 0.639 & 0.591 / 0.621 & 0.771 / 0.787 & 0.953 & \textbf{$-$1.79} \\
+\rowdiv
+\textbf{HSVC V5 (100e, \texttt{ir=0.75})} & FT & \textbf{48k} & 7.85\% & 29.68\% & 0.903 & 0.658 & 0.683 & 0.829 & 0.952 & \textbf{$-$1.79} \\
+\midrule
+\textbf{HSVC V5 One-Shot} & ZS & \textbf{48k} & 7.56\% & 13.58\% & 0.764 & 0.331 & 0.236 & 0.720 & \textbf{0.958} & 4.10 \\
+\rowdiv
+YingMusic-SVC (25 ODE) & ZS & 44.1k & 9.59\% & \textbf{12.18\%} & 0.824 & 0.544 & 0.518 & 0.754 & 0.911 & 2.81 \\
+\rowdiv
+Seed-VC Singing (25 ODE) & ZS & 44.1k & 9.01\% & 13.23\% & 0.815 & 0.541 & 0.542 & 0.737 & 0.887 & 4.60 \\
+\rowdiv
+Seed-VC Speech (25 ODE) & ZS & 22k & 9.30\% & 13.93\% & 0.832 & 0.675 & 0.625 & 0.768 & 0.029 & 4.99 \\
+\rowdiv
+Chatterbox S3Gen & ZS & 24k & 10.76\% & 17.58\% & 0.832 & 0.614 & 0.573 & 0.769 & 0.033 & 4.44 \\
+\rowdiv
+HierSpeech++ 48k & ZS & 48k & 10.76\% & 19.06\% & 0.836 & 0.517 & 0.464 & 0.749 & 0.485 & 8.68 \\
+\rowdiv
+FreeSVC & ZS & 24k & 11.34\% & 21.24\% & 0.690 & 0.164 & 0.148 & 0.639 & 0.850 & 6.43 \\
+\rowdiv
+MeanVC 2 (1-NFE / 3-NFE) & ZS & 16k & 18.31 / 18.90\% & 33.42 / 34.55\% & 0.831 / 0.844 & 0.490 / 0.522 & 0.550 / 0.570 & 0.834 / 0.818 & 0.043 & 4.12 \\
+\rowdiv
+vec2wav 2.0 & ZS & 24k & 15.41\% & 25.67\% & 0.858 & 0.587 & 0.576 & 0.770 & 0.030 & 4.96 \\
+\rowdiv
+FACodec v2 & ZS & 16k & 10.47\% & 17.49\% & 0.818 & 0.496 & 0.456 & 0.746 & 0.420 & 4.86 \\
+\rowdiv
+FreeVC-24 & ZS & 24k & \textbf{6.10\%} & 16.28\% & 0.848 & 0.623 & 0.607 & 0.780 & 0.042 & 2.54 \\
+\rowdiv
+kNN-VC & ZS & 16k & 10.17\% & 15.14\% & 0.885 & 0.607 & 0.578 & 0.826 & 0.058 & 3.96 \\
+\rowdiv
+LinearVC & ZS & 16k & 13.66\% & 20.19\% & 0.881 & 0.560 & 0.572 & 0.789 & 0.052 & 2.48 \\
+\rowdiv
+OpenVoice v2 & ZS & 22k & 13.37\% & 21.58\% & 0.860 & 0.533 & 0.571 & 0.790 & 0.060 & 3.95 \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+% =============================================================================
+% 6. CONCLUSION & OPEN RELEASE
+% =============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced \texttt{vc-benchmark}, an open, reproducible, and statistically rigorous multi-paradigm evaluation suite for speech and singing voice conversion. Across 4,768 paired evaluations spanning 9 unseen vocal domains, 5 recording degradations, 3 disjoint target voices, 4 pitch-transposition intervals, 5 acoustic forensic probes, and an 18-system cross-lingual ASR showdown, \texttt{vc-benchmark} demonstrates why single-metric clean-speech benchmarks fail to predict real-world deployment behavior---exposing universal silence/pause noise leakage, pink-noise voicing hallucinations, $+12$\,st octave folding, room-reverb collapse, broadcast loudness instability, and the zero/negative correlation between speaker cosine and phonetic/pitch fidelity. All code, pinned implementations, raw archives, and offline HTML diagnostic reporters are MIT-licensed at \url{https://github.com/IAHispano/vc-benchmark}.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\end{document}

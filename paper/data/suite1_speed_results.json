@@ -1,0 +1,475 @@
+{
+  "hardware": {
+    "device": "cuda",
+    "cpu": "x86_64",
+    "torch": "2.11.0+cu128",
+    "threads": 4,
+    "gpu": "NVIDIA GeForce RTX 3060 Ti"
+  },
+  "models": {
+    "HSVC V5 (48k, Multi-Spk)": {
+      "meta": {
+        "name": "HSVC V5 (48k, Multi-Spk)",
+        "impl": "hsvc_v5",
+        "kind": "impl:hsvc_v5",
+        "paradigm": "Causal Harmonic-Source Spectral-iSTFT + SpIn-v2 (FT / Multi-Spk)",
+        "native_sr": 48000,
+        "streaming": "Native causal 80 ms block (50 ms horizon)",
+        "repo_url": "https://github.com/IAHispano/HSVC.git",
+        "commit": "main",
+        "params_m": 21.8,
+        "fp16_mb": 43.6,
+        "params_breakdown": {
+          "generator_m": 21.8,
+          "total_m": 21.8
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.1265,
+      "offline_sec_mad": 0.0004,
+      "offline_xrt_med": 79.06,
+      "offline_xrt_mad": 0.25,
+      "peak_vram_mb": 1642.9,
+      "streaming": {
+        "chunk_ms": 80,
+        "p50_ms": 9.89,
+        "p95_ms": 14.45,
+        "max_ms": 16.04,
+        "mean_ms": 10.33
+      }
+    },
+    "HSVC V5 One-Shot (48k)": {
+      "meta": {
+        "name": "HSVC V5 One-Shot (48k)",
+        "impl": "hsvc_v5_oneshot",
+        "kind": "impl:hsvc_v5_oneshot",
+        "paradigm": "Causal Harmonic-Source Spectral-iSTFT + RefEncoder (Zero-Shot)",
+        "native_sr": 48000,
+        "streaming": "Native causal 80 ms block (50 ms horizon)",
+        "repo_url": "https://github.com/IAHispano/HSVC.git",
+        "commit": "main",
+        "params_m": 21.8,
+        "fp16_mb": 43.6,
+        "params_breakdown": {
+          "generator_m": 21.8,
+          "total_m": 21.8
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.1276,
+      "offline_sec_mad": 0.0003,
+      "offline_xrt_med": 78.37,
+      "offline_xrt_mad": 0.18,
+      "peak_vram_mb": 1653.8,
+      "streaming": {
+        "chunk_ms": 80,
+        "p50_ms": 9.93,
+        "p95_ms": 14.31,
+        "max_ms": 15.34,
+        "mean_ms": 10.3
+      }
+    },
+    "OpenVoice v2 (22k)": {
+      "meta": {
+        "name": "OpenVoice v2 (22k)",
+        "impl": "openvoice_v2",
+        "kind": "impl:openvoice_v2",
+        "paradigm": "Normalizing Flow + HiFi-GAN (Tone Color)",
+        "native_sr": 22050,
+        "streaming": "Offline (non-causal flow + HiFi-GAN)",
+        "repo_url": "https://github.com/myshell-ai/OpenVoice.git",
+        "commit": "74a1d147b17a8c3092dd5430504bd83ef6c7eb23",
+        "params_m": 32.79,
+        "fp16_mb": 65.6,
+        "params_breakdown": {
+          "generator_m": 32.79,
+          "total_m": 32.79
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.091,
+      "offline_sec_mad": 0.0005,
+      "offline_xrt_med": 109.91,
+      "offline_xrt_mad": 0.62,
+      "peak_vram_mb": 429.0,
+      "streaming": null
+    },
+    "FreeVC-24 (24k)": {
+      "meta": {
+        "name": "FreeVC-24 (24k)",
+        "impl": "freevc24",
+        "kind": "impl:freevc24",
+        "paradigm": "VITS + WavLM-Large Bottleneck",
+        "native_sr": 24000,
+        "streaming": "Offline (non-causal WavLM + VITS flow)",
+        "repo_url": "https://github.com/OlaWod/FreeVC.git",
+        "commit": "60032a7b1b030831ae17a4b6959656d88df6cc9c",
+        "params_m": 356.22,
+        "fp16_mb": 712.4,
+        "params_breakdown": {
+          "generator_m": 39.34,
+          "wavlm_m": 315.45,
+          "spk_m": 1.42,
+          "total_m": 356.22
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.1503,
+      "offline_sec_mad": 0.0024,
+      "offline_xrt_med": 66.51,
+      "offline_xrt_mad": 1.1,
+      "peak_vram_mb": 1741.0,
+      "streaming": null
+    },
+    "kNN-VC (16k)": {
+      "meta": {
+        "name": "kNN-VC (16k)",
+        "impl": "knn_vc",
+        "kind": "impl:knn_vc",
+        "paradigm": "Non-Parametric k-NN (WavLM-L6 + HiFi-GAN)",
+        "native_sr": 16000,
+        "streaming": "Offline (non-causal WavLM + full-pool k-NN)",
+        "repo_url": "https://github.com/bshall/knn-vc.git",
+        "commit": "c616845c4e309e24d5927f15adbdf277a3d65358",
+        "params_m": 331.98,
+        "fp16_mb": 664.0,
+        "params_breakdown": {
+          "generator_m": 16.52,
+          "wavlm_m": 315.45,
+          "total_m": 331.98
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.0794,
+      "offline_sec_mad": 0.0003,
+      "offline_xrt_med": 125.95,
+      "offline_xrt_mad": 0.45,
+      "peak_vram_mb": 1534.0,
+      "streaming": null
+    },
+    "LinearVC (16k)": {
+      "meta": {
+        "name": "LinearVC (16k)",
+        "impl": "linearvc",
+        "kind": "impl:linearvc",
+        "paradigm": "Training-Free Linear SSL Projection + HiFi-GAN",
+        "native_sr": 16000,
+        "streaming": "Offline (WavLM-L6 + closed-form W)",
+        "repo_url": "https://github.com/kamperh/linearvc.git",
+        "commit": "d681fae1e59ab8f87aac9b9aca7f41697212051e",
+        "params_m": 331.98,
+        "fp16_mb": 664.0,
+        "params_breakdown": {
+          "generator_m": 16.52,
+          "wavlm_m": 315.45,
+          "total_m": 331.98
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.0873,
+      "offline_sec_mad": 0.0012,
+      "offline_xrt_med": 114.6,
+      "offline_xrt_mad": 1.52,
+      "peak_vram_mb": 1534.0,
+      "streaming": null
+    },
+    "FACodec v2 (16k)": {
+      "meta": {
+        "name": "FACodec v2 (16k)",
+        "impl": "facodec_v2",
+        "kind": "impl:facodec_v2",
+        "paradigm": "Factorized Neural Speech Codec (6 VQ)",
+        "native_sr": 16000,
+        "streaming": "Offline (1-pass 80 Hz codec)",
+        "repo_url": "https://github.com/lifeiteng/naturalspeech3_facodec.git",
+        "commit": "aac16b7268b1b96e70b9e3526b13e216984e80d0",
+        "params_m": 109.69,
+        "fp16_mb": 219.4,
+        "params_breakdown": {
+          "generator_m": 105.48,
+          "encoder_m": 4.21,
+          "total_m": 109.69
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.2329,
+      "offline_sec_mad": 0.008,
+      "offline_xrt_med": 42.93,
+      "offline_xrt_mad": 1.53,
+      "peak_vram_mb": 879.2,
+      "streaming": null
+    },
+    "vec2wav 2.0 (24k)": {
+      "meta": {
+        "name": "vec2wav 2.0 (24k)",
+        "impl": "vec2wav2",
+        "kind": "impl:vec2wav2",
+        "paradigm": "Single-Pass Prompted Discrete-Token Vocoder",
+        "native_sr": 24000,
+        "streaming": "Offline (1-pass Conformer + BigVGAN)",
+        "repo_url": "https://github.com/cantabile-kwok/vec2wav2.0.git",
+        "commit": "60ce3de1c9a153c2f5cd6cafc35a1f72883ae5be",
+        "params_m": 46.48,
+        "fp16_mb": 93.0,
+        "params_breakdown": {
+          "generator_m": 40.3,
+          "vqw2v_m": 6.17,
+          "wavlm_m": 315.45,
+          "total_m": 46.48
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.3516,
+      "offline_sec_mad": 0.0046,
+      "offline_xrt_med": 28.44,
+      "offline_xrt_mad": 0.37,
+      "peak_vram_mb": 1785.3,
+      "streaming": null
+    },
+    "MeanVC 2 (1-NFE, 16k)": {
+      "meta": {
+        "name": "MeanVC 2 (1-NFE, 16k)",
+        "impl": "meanvc2_1nfe",
+        "kind": "impl:meanvc2_1nfe",
+        "paradigm": "1-NFE Causal MeanFlow DiT + Vocos (40+40 ms)",
+        "native_sr": 16000,
+        "streaming": "Causal 40 ms chunk + 40 ms lookahead",
+        "repo_url": "https://github.com/ASLP-lab/MeanVC2.git",
+        "commit": "13acf84c1bf135ea5edad9c245b345289b06b33e",
+        "params_m": 83.39,
+        "fp16_mb": 166.8,
+        "params_breakdown": {
+          "generator_m": 26.0,
+          "vc_dit_m": 17.71,
+          "vocos_m": 8.29,
+          "asr_m": 57.39,
+          "spk_m": 323.86,
+          "total_m": 83.39
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 1.9522,
+      "offline_sec_mad": 0.036,
+      "offline_xrt_med": 5.12,
+      "offline_xrt_mad": 0.1,
+      "peak_vram_mb": 1607.5,
+      "streaming": null
+    },
+    "MeanVC 2 (3-NFE, 16k)": {
+      "meta": {
+        "name": "MeanVC 2 (3-NFE, 16k)",
+        "impl": "meanvc2_3nfe",
+        "kind": "impl:meanvc2_3nfe",
+        "paradigm": "3-NFE Causal MeanFlow DiT + Vocos (40+40 ms)",
+        "native_sr": 16000,
+        "streaming": "Causal 40 ms chunk + 40 ms lookahead",
+        "repo_url": "https://github.com/ASLP-lab/MeanVC2.git",
+        "commit": "13acf84c1bf135ea5edad9c245b345289b06b33e",
+        "params_m": 83.39,
+        "fp16_mb": 166.8,
+        "params_breakdown": {
+          "generator_m": 26.0,
+          "vc_dit_m": 17.71,
+          "vocos_m": 8.29,
+          "asr_m": 57.39,
+          "spk_m": 323.86,
+          "total_m": 83.39
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 4.3825,
+      "offline_sec_mad": 0.1167,
+      "offline_xrt_med": 2.28,
+      "offline_xrt_mad": 0.06,
+      "peak_vram_mb": 1607.5,
+      "streaming": null
+    },
+    "HierSpeech++ (48k)": {
+      "meta": {
+        "name": "HierSpeech++ (48k)",
+        "impl": "hierspeechpp_48k",
+        "kind": "impl:hierspeechpp_48k",
+        "paradigm": "Hierarchical VAE (16 kHz) + SpeechSR-48k",
+        "native_sr": 48000,
+        "streaming": "Offline (1-pass VAE + 0.13M 16->48k SR)",
+        "repo_url": "https://github.com/sh-lee-prml/HierSpeechpp.git",
+        "commit": "318c633cdc24cf3239d62c95ea8afae200ed2d13",
+        "params_m": 414.54,
+        "fp16_mb": 829.1,
+        "params_breakdown": {
+          "generator_m": 97.15,
+          "vae_16k_m": 97.02,
+          "sr48k_m": 0.13,
+          "mms_m": 317.39,
+          "total_m": 414.54
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 1.2072,
+      "offline_sec_mad": 0.0137,
+      "offline_xrt_med": 8.28,
+      "offline_xrt_mad": 0.1,
+      "peak_vram_mb": 2317.9,
+      "streaming": null
+    },
+    "Chatterbox S3Gen (24k)": {
+      "meta": {
+        "name": "Chatterbox S3Gen (24k)",
+        "impl": "chatterbox_s3gen",
+        "kind": "impl:chatterbox_s3gen",
+        "paradigm": "Discrete S3Tokens + Causal CFM + HiFT",
+        "native_sr": 24000,
+        "streaming": "Chunked causal CFM (25 Hz tokens, ~300-500 ms)",
+        "repo_url": "https://github.com/resemble-ai/chatterbox.git",
+        "commit": "ab55923c27757c90cfcc407baa57dc25a7d25217",
+        "params_m": 263.93,
+        "fp16_mb": 527.9,
+        "params_breakdown": {
+          "generator_m": 133.37,
+          "flow_m": 112.55,
+          "hift_m": 20.82,
+          "tokenizer_m": 123.71,
+          "spk_m": 6.85,
+          "total_m": 263.93
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 1.1854,
+      "offline_sec_mad": 0.0022,
+      "offline_xrt_med": 8.44,
+      "offline_xrt_mad": 0.02,
+      "peak_vram_mb": 1313.0,
+      "streaming": null
+    },
+    "Seed-VC Speech (22k, 25 ODE)": {
+      "meta": {
+        "name": "Seed-VC Speech (22k, 25 ODE)",
+        "impl": "seed_vc_speech",
+        "kind": "impl:seed_vc_speech",
+        "paradigm": "Flow-Matching U-ViT DiT + BigVGAN v2",
+        "native_sr": 22050,
+        "streaming": "Offline / long-window chunked (25 ODE steps)",
+        "repo_url": "https://github.com/Plachtaa/seed-vc.git",
+        "commit": "51383efd921027683c89e5348211d3ff12ac2a8",
+        "params_m": 310.25,
+        "fp16_mb": 620.5,
+        "params_breakdown": {
+          "generator_m": 215.24,
+          "dit_m": 103.04,
+          "vocoder_m": 112.2,
+          "encoder_m": 88.15,
+          "spk_m": 6.85,
+          "total_m": 310.25
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 1.7652,
+      "offline_sec_mad": 0.0013,
+      "offline_xrt_med": 5.67,
+      "offline_xrt_mad": 0.0,
+      "peak_vram_mb": 1440.2,
+      "streaming": null
+    },
+    "Seed-VC Singing (44.1k, 25 ODE)": {
+      "meta": {
+        "name": "Seed-VC Singing (44.1k, 25 ODE)",
+        "impl": "seed_vc_singing",
+        "kind": "impl:seed_vc_singing",
+        "paradigm": "F0-Cond. Flow-Matching DiT + BigVGAN v2",
+        "native_sr": 44100,
+        "streaming": "Offline / long-window chunked (25 ODE steps)",
+        "repo_url": "https://github.com/Plachtaa/seed-vc.git",
+        "commit": "51383efd921027683c89e5348211d3ff12ac2a8",
+        "params_m": 413.53,
+        "fp16_mb": 827.1,
+        "params_breakdown": {
+          "generator_m": 318.53,
+          "dit_m": 196.38,
+          "vocoder_m": 122.15,
+          "encoder_m": 88.15,
+          "spk_m": 6.85,
+          "total_m": 413.53
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 2.9207,
+      "offline_sec_mad": 0.0007,
+      "offline_xrt_med": 3.42,
+      "offline_xrt_mad": 0.0,
+      "peak_vram_mb": 2278.9,
+      "streaming": null
+    },
+    "YingMusic-SVC (44.1k, 25 ODE)": {
+      "meta": {
+        "name": "YingMusic-SVC (44.1k, 25 ODE)",
+        "impl": "yingmusic_svc",
+        "kind": "impl:yingmusic_svc",
+        "paradigm": "Flow-GRPO RL DiT + Style-Residual + BigVGAN v2",
+        "native_sr": 44100,
+        "streaming": "Offline / long-window chunked (25 ODE steps)",
+        "repo_url": "https://github.com/GiantAILab/YingMusic-SVC.git",
+        "commit": "4974a80c6044c4557059548409379f6365129f88",
+        "params_m": 400.02,
+        "fp16_mb": 800.0,
+        "params_breakdown": {
+          "generator_m": 305.01,
+          "dit_m": 182.86,
+          "vocoder_m": 122.15,
+          "encoder_m": 88.15,
+          "spk_m": 6.85,
+          "total_m": 400.02
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 2.9215,
+      "offline_sec_mad": 0.0027,
+      "offline_xrt_med": 3.42,
+      "offline_xrt_mad": 0.0,
+      "peak_vram_mb": 2233.9,
+      "streaming": null
+    },
+    "FreeSVC (24k)": {
+      "meta": {
+        "name": "FreeSVC (24k)",
+        "impl": "freesvc",
+        "kind": "impl:freesvc",
+        "paradigm": "SPIN + RMVPE + VITS + HiFi-GAN (Multilingual SVC)",
+        "native_sr": 24000,
+        "streaming": "Offline (1-pass SPIN + VITS)",
+        "repo_url": "https://github.com/freds0/free-svc.git",
+        "commit": "79fb57361287c52fa1b7900517a98e40a241d3d3",
+        "params_m": 153.27,
+        "fp16_mb": 306.5,
+        "params_breakdown": {
+          "generator_m": 30.94,
+          "spin_m": 95.22,
+          "spk_m": 27.11,
+          "total_m": 153.27
+        }
+      },
+      "duration_sec": 10.0,
+      "rounds": 5,
+      "offline_sec_med": 0.0929,
+      "offline_sec_mad": 0.0006,
+      "offline_xrt_med": 107.67,
+      "offline_xrt_mad": 0.7,
+      "peak_vram_mb": 1912.8,
+      "streaming": null
+    }
+  }
+}

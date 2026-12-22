@@ -122,6 +122,57 @@ def make_log_sweep_stress(duration_sec: float = 3.0, f0: float = 80.0, f1: float
     return (0.5 * np.sin(phase)).astype(np.float32)
 
 
+def make_pauses_stress(cycles: int = 4, voiced_sec: float = 0.4, silence_sec: float = 0.4, sr: int = BENCH_SR) -> np.ndarray:
+    """Alternating voiced harmonic bursts and pure digital silence to test inter-phrase leakage/ringing."""
+    n_v = int(round(voiced_sec * sr))
+    n_s = int(round(silence_sec * sr))
+    t = np.arange(n_v, dtype=np.float64) / float(sr)
+    fade = min(int(0.015 * sr), n_v // 4)
+    env = np.ones(n_v, dtype=np.float64)
+    if fade > 0:
+        ramp = 0.5 - 0.5 * np.cos(np.linspace(0.0, np.pi, fade))
+        env[:fade] = ramp
+        env[-fade:] = ramp[::-1]
+    parts = []
+    f0s = (165.0, 220.0, 293.66, 196.0)
+    for idx in range(cycles):
+        f0 = f0s[idx % len(f0s)]
+        burst = (
+            0.35 * np.sin(2.0 * np.pi * f0 * t)
+            + 0.20 * np.sin(2.0 * np.pi * 2.0 * f0 * t)
+            + 0.10 * np.sin(2.0 * np.pi * 3.0 * f0 * t)
+            + 0.05 * np.sin(2.0 * np.pi * 4.0 * f0 * t)
+        ) * env
+        parts.append(burst.astype(np.float32))
+        parts.append(np.zeros(n_s, dtype=np.float32))
+    return np.concatenate(parts, axis=0)
+
+
+def make_pink_noise_stress(duration_sec: float = 2.0, level_dbfs: float = -20.0, sr: int = BENCH_SR) -> np.ndarray:
+    """Deterministic broadband pink noise probe to test spurious voicing / hallucinated formants."""
+    n = int(round(duration_sec * sr))
+    rng = np.random.default_rng(202612)
+    pink = make_pink_noise(n, rng)
+    gain = float(10.0 ** (level_dbfs / 20.0))
+    return np.clip(pink * gain, -0.99, 0.99).astype(np.float32)
+
+
+def make_clicks_stress(duration_sec: float = 2.0, n_clicks: int = 4, sr: int = BENCH_SR) -> np.ndarray:
+    """Short windowed impulse clicks to measure transient preservation vs temporal ringing."""
+    n = int(round(duration_sec * sr))
+    wav = np.zeros(n, dtype=np.float32)
+    sigma = max(1.0, 0.0005 * sr)
+    half = int(4 * sigma)
+    k = np.arange(-half, half + 1, dtype=np.float64)
+    pulse = (0.8 * np.exp(-0.5 * (k / sigma) ** 2) * np.cos(2.0 * np.pi * 1000.0 * k / sr)).astype(np.float32)
+    for i in range(n_clicks):
+        center = int(round((i + 0.5) * n / n_clicks))
+        lo = max(0, center - half)
+        hi = min(n, center + half + 1)
+        wav[lo:hi] += pulse[lo - (center - half) : hi - (center - half)]
+    return np.clip(wav, -0.99, 0.99).astype(np.float32)
+
+
 def make_synthetic_benchmark_suite(out_dir: str, clips_per_corpus: int = 3) -> Tuple[List[BenchmarkClip], Dict[str, str]]:
     os.makedirs(out_dir, exist_ok=True)
     clips: List[BenchmarkClip] = []

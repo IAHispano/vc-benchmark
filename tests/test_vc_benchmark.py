@@ -12,14 +12,21 @@ from vc_benchmark.corpora import (
     BENCH_SR,
     apply_condition,
     load_corpora_from_folder,
+    make_clicks_stress,
     make_log_sweep_stress,
+    make_pauses_stress,
+    make_pink_noise_stress,
     make_silence_stress,
     make_synthetic_benchmark_suite,
 )
 from vc_benchmark.metrics import (
+    band_energy_ratio_db,
+    click_crest_delta_db,
     comb_200hz_prominence_db,
     composite_vc_score,
     hf_bandwidth_ratio_db,
+    integrated_lufs,
+    pauses_leak_dbfs,
     pitch_f1_and_cents,
     rms_dynamics_corr,
     silence_floor_dbfs,
@@ -28,7 +35,7 @@ from vc_benchmark.report import generate_report
 from vc_benchmark.run import run_benchmark
 from vc_benchmark.runners import CLIRunner
 from vc_benchmark.speed import run_speed_benchmark
-from vc_benchmark.stats import bootstrap_ci, pairwise_significance
+from vc_benchmark.stats import bootstrap_ci, pairwise_matrix, pairwise_significance, rank_correlation
 
 
 def test_conditions_deterministic():
@@ -53,6 +60,23 @@ def test_acoustic_metrics():
     f0_est = np.array([0.0, 221.0, 219.0, 441.0, 439.0], dtype=np.float32)
     pm = pitch_f1_and_cents(f0_ref, f0_est)
     assert pm["pitch_f1_50c"] == 1.0 and pm["f0_cents_med"] < 10.0
+    assert pm["octave_err_pct"] == 0.0 and pm["vuv_miss_pct"] == 0.0
+
+    # Test octave error detection & vuv miss
+    f0_oct = np.array([0.0, 440.0, 220.0, 0.0, 440.0], dtype=np.float32)
+    pm_oct = pitch_f1_and_cents(f0_ref, f0_oct)
+    assert abs(pm_oct["octave_err_pct"] - 100.0 / 3.0) < 1e-3
+    assert abs(pm_oct["vuv_miss_pct"] - 25.0) < 1e-3
+
+    # Test expanded forensic probes (pauses, pink noise, clicks, matched-band HF, LUFS)
+    pauses = make_pauses_stress(sr=BENCH_SR)
+    assert pauses_leak_dbfs(pauses, sr=BENCH_SR) <= -120.0
+    pink = make_pink_noise_stress(1.0, sr=BENCH_SR)
+    assert -23.0 < silence_floor_dbfs(pink) < -17.0
+    clicks = make_clicks_stress(1.0, sr=BENCH_SR)
+    assert abs(click_crest_delta_db(clicks, clicks)) < 1e-6
+    assert np.isfinite(band_energy_ratio_db(swp, sr=BENCH_SR, band_lo=8000.0, band_hi=16000.0))
+    assert np.isfinite(integrated_lufs(swp, sr=BENCH_SR))
 
     score = composite_vc_score({"contentvec_sim": 0.95, "pitch_f1_50c": 0.98, "rms_corr": 0.97, "sv_target": 0.85})
     assert 80.0 < score <= 100.0
@@ -72,6 +96,12 @@ def test_stats():
     sig = pairwise_significance(scores, alpha=0.05)
     assert sig["A_best"]["beats"] == 2 and sig["A_best"]["loses"] == 0
     assert sig["C_low"]["loses"] == 2 and sig["C_low"]["beats"] == 0
+
+    mat = pairwise_matrix(scores, alpha=0.05)
+    assert mat["n_tests"] == 3 and all(p["significant"] for p in mat["pairs"])
+
+    rc = rank_correlation({"A": 90.0, "B": 80.0, "C": 70.0, "D": 60.0}, {"A": 95.0, "B": 82.0, "C": 68.0, "D": 50.0})
+    assert rc["n"] == 4 and abs(rc["kendall_tau"] - 1.0) < 1e-6 and abs(rc["spearman_rho"] - 1.0) < 1e-6
 
 
 def test_cli_runner_and_folder_loader():

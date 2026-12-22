@@ -1,0 +1,135 @@
+\begin{thebibliography}{18}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[{RVC Project}(2023)]{rvc}
+{RVC Project}.
+\newblock {Retrieval-based Voice Conversion WebUI}.
+\newblock Software repository, 2023.
+\newblock URL
+  \url{https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI}.
+
+\bibitem[Li et~al.(2023)Li, Tu, and Xiao]{li2023freevc}
+Jingyi Li, Weiping Tu, and Li~Xiao.
+\newblock {FreeVC}: Towards high-quality text-free one-shot voice conversion.
+\newblock In \emph{IEEE International Conference on Acoustics, Speech and
+  Signal Processing (ICASSP)}, pages 1--5, 2023.
+
+\bibitem[Ferreira et~al.(2025)Ferreira, Gris, da~Rosa, de~Oliveira, Casanova,
+  Sousa, Candido~Junior, Soares, and Galv{\~a}o~Filho]{ferreira2025freesvc}
+Alef Iury~Siqueira Ferreira, Lucas~Rafael Gris, Augusto~Seben da~Rosa,
+  Frederico~Santos de~Oliveira, Edresson Casanova, Rafael~Teixeira Sousa,
+  Arnaldo Candido~Junior, Anderson da~Silva Soares, and Arlindo
+  Galv{\~a}o~Filho.
+\newblock {FreeSVC}: Towards zero-shot multilingual singing voice conversion.
+\newblock In \emph{IEEE International Conference on Acoustics, Speech and
+  Signal Processing (ICASSP)}, 2025.
+
+\bibitem[Qin et~al.(2023)Qin, Zhao, Yu, and Sun]{qin2023openvoice}
+Zengyi Qin, Wenliang Zhao, Xumin Yu, and Xin Sun.
+\newblock {OpenVoice}: Versatile instant voice cloning.
+\newblock \emph{arXiv preprint arXiv:2312.01479}, 2023.
+
+\bibitem[Lee et~al.(2025)Lee, Choi, Kim, and Lee]{lee2025hierspeechpp}
+Sang-Hoon Lee, Ha-Yeong Choi, Seung-Bin Kim, and Seong-Whan Lee.
+\newblock {HierSpeech++}: Bridging the gap between semantic and acoustic
+  representation of speech by hierarchical variational inference for zero-shot
+  speech synthesis.
+\newblock \emph{arXiv preprint arXiv:2311.12454}, 2025.
+
+\bibitem[Baas et~al.(2023)Baas, van Niekerk, and Kamper]{baas2023knnvc}
+Matthew Baas, Benjamin van Niekerk, and Herman Kamper.
+\newblock Voice conversion with just nearest neighbors.
+\newblock In \emph{INTERSPEECH}, pages 2053--2057, 2023.
+
+\bibitem[Kamper et~al.(2025)Kamper, van Niekerk, Za{\"i}di, and
+  Carbonneau]{kamper2025linearvc}
+Herman Kamper, Benjamin van Niekerk, Julian Za{\"i}di, and Marc-Andr{\'e}
+  Carbonneau.
+\newblock {LinearVC}: Linear transformations of self-supervised features
+  through the lens of voice conversion.
+\newblock In \emph{INTERSPEECH}, 2025.
+
+\bibitem[Guo et~al.(2025)Guo, Li, Li, Du, Wang, Wang, Chen, and
+  Yu]{guo2025vec2wav2}
+Yiwei Guo, Zhihan Li, Junjie Li, Chenpeng Du, Hankun Wang, Shuai Wang, Xie
+  Chen, and Kai Yu.
+\newblock {vec2wav 2.0}: Advancing voice conversion via discrete token
+  vocoders.
+\newblock \emph{arXiv preprint arXiv:2409.01995}, 2025.
+
+\bibitem[Ju et~al.(2024)Ju, Wang, Shen, Tan, Xin, Yang, Liu, Leng, Song, Tang,
+  Wu, Qin, Li, Ye, Zhang, Bian, He, Li, and Zhao]{ju2024naturalspeech3}
+Zeqian Ju, Yuancheng Wang, Kai Shen, Xu~Tan, Detai Xin, Dongchao Yang, Eric
+  Liu, Yichong Leng, Kaitao Song, Siliang Tang, Zhizheng Wu, Tao Qin, Xiangyang
+  Li, Wei Ye, Shikun Zhang, Jiang Bian, Lei He, Jinyu Li, and Sheng Zhao.
+\newblock {NaturalSpeech 3}: Zero-shot speech synthesis with factorized codec
+  and diffusion models.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2024.
+
+\bibitem[{Resemble AI}(2025)]{chatterbox2025}
+{Resemble AI}.
+\newblock {Chatterbox}: Open-source text-to-speech and voice conversion.
+\newblock Software repository, 2025.
+\newblock URL \url{https://github.com/resemble-ai/chatterbox}.
+
+\bibitem[Liu(2024)]{liu2024seedvc}
+Songting Liu.
+\newblock {Seed-VC}: Zero-shot voice conversion with diffusion transformers.
+\newblock \emph{arXiv preprint arXiv:2411.09943}, 2024.
+
+\bibitem[Chen et~al.(2025)Chen, Zhang, Weng, Zheng, Shen, Ding, Zhang, and
+  Chen]{chen2025yingmusicsvc}
+Gongyu Chen, Xiaoyu Zhang, Zhenqiang Weng, Junjie Zheng, Da~Shen, Chaofan Ding,
+  Wei-Qiang Zhang, and Zihao Chen.
+\newblock {YingMusic-SVC}: Real-world robust zero-shot singing voice conversion
+  with {Flow-GRPO} and singing-specific inductive biases.
+\newblock \emph{arXiv preprint arXiv:2512.04793}, 2025.
+
+\bibitem[{ShiromiyaG}(2026)]{shirorvc2026}
+{ShiromiyaG}.
+\newblock {ShiroRVC}: Fast flow-matching and spectral voice conversion.
+\newblock Software repository, 2026.
+\newblock URL \url{https://github.com/ShiromiyaG/ShiroRVC}.
+
+\bibitem[Ma et~al.(2026)Ma, Xia, Jiang, Guo, Xie, Hu, Wang, Xie, and
+  Zhu]{ma2026meanvc2}
+Guobin Ma, Yuxuan Xia, Yuepeng Jiang, Dake Guo, Hanke Xie, Jingbin Hu, Yanbo
+  Wang, Lei Xie, and Pengcheng Zhu.
+\newblock {MeanVC2}: Robust low-latency streaming zero-shot voice conversion.
+\newblock \emph{arXiv preprint arXiv:2606.09050}, 2026.
+
+\bibitem[Nieradzik(2026)]{nieradzik2026pitchbenchmark}
+Lars Nieradzik.
+\newblock Pitch detection benchmark (v2.1).
+\newblock Software repository and benchmark dataset, 2026.
+\newblock URL \url{https://github.com/lars76/pitch-benchmark}.
+
+\bibitem[Chen et~al.(2022)Chen, Wang, Chen, Wu, Liu, Chen, Li, Kanda, Yoshioka,
+  Xiao, et~al.]{chen2022wavlm}
+Sanyuan Chen, Chengyi Wang, Zhengyang Chen, Yu~Wu, Shujie Liu, Zhuo Chen, Jinyu
+  Li, Naoyuki Kanda, Takuya Yoshioka, Xiong Xiao, et~al.
+\newblock {WavLM}: Large-scale self-supervised pre-training for full stack
+  speech processing.
+\newblock \emph{IEEE Journal of Selected Topics in Signal Processing},
+  16\penalty0 (6):\penalty0 1505--1518, 2022.
+
+\bibitem[Wang et~al.(2023)Wang, Liang, Wang, Chen, Zhang, Xiang, Deng, and
+  Qian]{wang2023wespeaker}
+Hongji Wang, Chengdong Liang, Shuai Wang, Zhengyang Chen, Binbin Zhang,
+  Xu~Xiang, Yaolong Deng, and Yanmin Qian.
+\newblock {WeSpeaker}: A research and production oriented speaker embedding
+  learning toolkit.
+\newblock In \emph{IEEE International Conference on Acoustics, Speech and
+  Signal Processing (ICASSP)}, pages 1--5, 2023.
+
+\bibitem[Holm(1979)]{holm1979bonferroni}
+Sture Holm.
+\newblock A simple sequentially rejective multiple test procedure.
+\newblock \emph{Scandinavian Journal of Statistics}, 6\penalty0 (2):\penalty0
+  65--70, 1979.
+
+\end{thebibliography}

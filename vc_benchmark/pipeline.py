@@ -178,7 +178,8 @@ def import_legacy_results(
                     model = row.get("model")
                     if allowed is not None and model not in allowed:
                         continue
-                    key = (model, row["clip_id"], row["condition"], str(row.get("target_speaker", "")))
+                    ps = round(float(row.get("pitch_shift", 0.0)), 3)
+                    key = (model, row["clip_id"], row["condition"], str(row.get("target_speaker", "")), ps)
                     if key in done_keys:
                         continue
                     # Normalize legacy field names if present

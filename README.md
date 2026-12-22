@@ -8,12 +8,12 @@ Compare any voice conversion architecture (**HSVC**, **RVC v2**, **Seed-VC**, **
 
 ## Evaluation Design
 
-### 1. Multi-Corpus Unseen Coverage
-Evaluates strictly disjoint unseen speakers across **9 vocal domains** + **2 synthetic acoustic stress probes**:
+### 1. Multi-Corpus Unseen Coverage & Multi-Target Disjoint Protocol
+Evaluates strictly disjoint unseen source speakers across **9 vocal domains**, **3+ diverse target voices** (female speech, male speech, and singing — with strictly disjoint `conditioning_refs` vs. `enrollment_refs` to eliminate zero-shot reference-memorization bias), optional **pitch transposition sweeps** (`-6, 0, +6, +12` semitones), and **5 deterministic acoustic forensic probes**:
 - **Speech & Accents**: `unseen_vctk` (multi-accent EN), `unseen_uk` (UK/IE dialects), `unseen_spanish` (LatAm ES)
 - **Expressive & Extreme Dynamics**: `unseen_ears_speech` (anechoic neutral/emotional), `unseen_ears_whisper` (pure whispering), `unseen_ears_shout` (yelling/shouting)
 - **Singing & Vocal Techniques**: `unseen_gtsinger` (EN/ES/JA singing), `unseen_m4singer` (Mandarin singing), `unseen_vocalset` (vibrato, falsetto, belt, trill, breathy)
-- **Acoustic Stress Probes**: Pure digital silence (`Silence Floor dBFS`) & logarithmic frequency sweep (`200 Hz STFT Comb Prominence dB` + `8–20 kHz HF Retention`).
+- **5 Acoustic Forensic Probes**: (1) Pure digital silence (`Silence Floor dBFS`), (2) Logarithmic sweep 80–16,000 Hz (`200 Hz STFT Comb Prominence dB` + matched-band `4–8 kHz` & `8–16 kHz` retention), (3) Alternating speech/silence bursts (`Inter-Phrase Pauses Leakage dBFS`), (4) Broadband pink noise (`Spurious Voicing %`), and (5) Impulse clicks (`Transient Crest Δ dB`).
 
 *(Also works with any custom folder layout or JSON manifest!)*
 
@@ -26,13 +26,13 @@ Every source clip is evaluated deterministically across **5 recording conditions
 5. `quiet_m12db` — `-12 dB` attenuation (tests whisper & silence-gate stability)
 
 ### 3. Metrics & Statistical Rigor
-- **Phonetic Preservation (`CV Phonetic ↑`)**: Active-frame masked ContentVec cosine similarity against the clean source.
-- **Pitch Accuracy (`Pitch F1@50c ↑`, `F0 Cents ↓`)**: Frame-level F1 within a 50-cent threshold + median absolute cents error on mutually voiced 10 ms frames.
-- **Dynamics Preservation (`RMS Corr ↑`)**: 10 ms Log-RMS Pearson correlation.
-- **Speaker Conversion (`SV Target ↑`, `SV Shift ↑`)**: Independent pretrained 7,000-speaker `microsoft/wavlm-base-plus-sv` cosine similarity to real target speaker reference audio vs source audio (`SV Shift = SV_target − SV_source`).
+- **Phonetic Preservation (`CV Phonetic ↑`)**: Active-frame masked ContentVec cosine similarity against the clean source (plus optional greedy wav2vec 2.0 / Whisper ASR WER/CER).
+- **Pitch Accuracy (`Pitch F1@50c ↑`, `F0 Cents ↓`, `Octave Err% ↓`, `V/UV Miss% ↓`)**: Frame-level F1 within 50 cents, median absolute cents error, octave-jump error rate, and voiced dropout rate on mutually voiced 10 ms frames.
+- **Dynamics & Loudness Stability (`RMS Corr ↑`, `LUFS SD ↓`)**: 10 ms Log-RMS Pearson correlation and ITU-R BS.1770-4 integrated loudness spread across utterances.
+- **Dual Independent Speaker Verification (`WavLM-SV ↑`, `WeSpeaker ↑`, `SV Shift ↑`)**: Pretrained 7,000-speaker `microsoft/wavlm-base-plus-sv` and `WeSpeaker ResNet34-LM` cosine similarity to strictly disjoint target enrollment audio vs. source audio (`SV Shift = SV_target − SV_source`).
 - **Composite VC Score (`0–100 ↑`)**: Weighted summary (`35%` Phonetics, `25%` Pitch F1@50c, `15%` Dynamics, `25%` Speaker Conversion).
-- **Confidence Intervals & Significance**: Seeded non-parametric **bootstrap 95% CIs** (`1,000` resamples) and pairwise two-sided **Wilcoxon signed-rank tests with Holm-Bonferroni correction** (`α = 0.05`), reporting **`Beats ↑ / Loses ↓ / Undet.`**.
-- **Speed & Latency (`speed.py`)**: 5-round median ± MAD offline `×RT`, live `80 ms` streaming chunk latency (`p50 / p95 / max ms`), peak GPU VRAM, and model footprint (`Params` / `FP16 MB`).
+- **Confidence Intervals, Significance & Rank Stability**: Seeded non-parametric **bootstrap 95% CIs** (`1,000` resamples), pairwise two-sided **Wilcoxon signed-rank tests with Holm-Bonferroni correction** (`α = 0.05`) reporting **`Beats ↑ / Loses ↓ / Undet.`**, and **Kendall's τ / Spearman's ρ** cross-domain and clean-vs-degraded rank-stability diagnostics.
+- **Process-Isolated Speed & Latency (`speed.py`, `scripts/run_isolated_suite.py`)**: Per-model isolated subprocess execution, 5-round median ± MAD offline `×RT`, live `80 ms` streaming chunk latency (`p50 / p95 / max ms`), peak GPU VRAM, and model footprint (`Params` / `FP16 MB`).
 
 ---
 
@@ -114,9 +114,11 @@ Or subclass `VCRunner` in `vc_benchmark/runners.py` for direct in-process GPU in
 
 ---
 
-## Leaderboard
+## Technical Report & Leaderboard
 
-See [`BENCHMARK.md`](./BENCHMARK.md) for the full auto-generated leaderboard, clean-vs-degraded robustness matrix, per-corpus breakdown, and acoustic stress / latency tables.
+- **Benchmark Paper:** [`paper/VC_Benchmark_Report.pdf`](./paper/VC_Benchmark_Report.pdf) (source: [`paper/main.tex`](./paper/main.tex)) — 4,768 paired evaluations across 16 implementations, 10 paradigms, 9 unseen vocal domains, 5 recording degradations, 3 disjoint targets, 4 pitch-transposition intervals, 5 acoustic forensic probes, and an 18-system cross-lingual ASR showdown.
+- **Full Leaderboard:** [`BENCHMARK.md`](./BENCHMARK.md) — auto-generated from Suite 1 (`4,320` paired evaluations, bootstrap 95% CIs, Holm–Bonferroni significance, 5-probe forensics, isolated speed/VRAM/streaming, and Kendall's τ / Spearman's ρ rank stability).
+- **Process-Isolated Runner:** [`scripts/run_isolated_suite.py`](./scripts/run_isolated_suite.py) executes every implementation in its own clean subprocess to prevent dependency or VRAM contamination.
 
 ## Diagnostic audio bank and HTML reports
 
