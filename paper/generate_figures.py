@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate publication-grade vector figures for the rigorous vc-benchmark report
-directly from Suite 1 (4,320 paired evals), Suite 2 (448 pitch-shift evals),
-5-probe acoustic forensics, isolated speed profiling, and the 18-system p225 ASR showdown."""
+"""Generate publication-grade vector figures for the vc-benchmark conference paper
+using the exact HSVC plot_style.py design system (Inter typography, Okabe-Ito-aligned
+Navy/Teal/Coral/Slate palette, rounded vector panel cards with semantic accent bars,
+despined hairline grids, and callout pills)."""
 
 from __future__ import annotations
 
@@ -11,34 +12,48 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.colors as mcolors
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 import numpy as np
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from vc_benchmark.stats import bootstrap_ci, pairwise_matrix
+from plot_style import (
+    BG_BLUE,
+    BG_CORAL,
+    BG_SLATE,
+    BG_TEAL,
+    C_CARD_BG,
+    C_CARD_EDGE,
+    C_CORAL,
+    C_GOLD,
+    C_GRID,
+    C_INK,
+    C_NAVY,
+    C_PURPLE,
+    C_SKY,
+    C_SLATE,
+    C_SLATE_LT,
+    C_SPINE,
+    C_TEAL,
+    C_TEAL_DK,
+    C_ZEBRA,
+    add_panel_cards,
+    apply_paper_style,
+    panel_header,
+    pill,
+    style_axes_clean,
+)
 
 PAPER = Path(__file__).resolve().parent
-DATA = PAPER / "data"
 FIGS = PAPER / "figures"
 FIGS.mkdir(parents=True, exist_ok=True)
 S1_DIR = REPO / "results_rigorous/suite1_matrix"
 S2_DIR = REPO / "results_rigorous/suite2_pitch_shift"
-
-plt.rcParams.update({
-    "font.family": "DejaVu Sans",
-    "font.size": 8.5,
-    "axes.titlesize": 9.8,
-    "axes.titleweight": "bold",
-    "axes.labelsize": 8.8,
-    "xtick.labelsize": 7.6,
-    "ytick.labelsize": 7.6,
-    "legend.fontsize": 7.6,
-    "axes.spines.top": False,
-    "axes.spines.right": False,
-    "pdf.fonttype": 42,
-    "ps.fonttype": 42,
-})
 
 SHORT = {
     "HSVC V5 (48k, Multi-Spk)": "HSVC V5 (48k)",
@@ -54,11 +69,18 @@ SHORT = {
     "FreeVC-24 (24k)": "FreeVC-24",
     "OpenVoice v2 (22k)": "OpenVoice v2",
     "vec2wav 2.0 (24k)": "vec2wav 2.0",
-    "MeanVC 2 (1-NFE, 16k)": "MeanVC2 (1-NFE)",
-    "MeanVC 2 (3-NFE, 16k)": "MeanVC2 (3-NFE)",
+    "MeanVC 2 (1-NFE, 16k)": "MeanVC 2 (1-NFE)",
+    "MeanVC 2 (3-NFE, 16k)": "MeanVC 2 (3-NFE)",
     "kNN-VC (16k)": "kNN-VC",
     "LinearVC (16k)": "LinearVC",
 }
+
+# Coherent HSVC sequential colormap: warm off-white -> soft sky -> teal -> deep navy
+HSVC_CMAP = mcolors.LinearSegmentedColormap.from_list(
+    "hsvc_seq",
+    ["#F8FAFC", "#D6EAF8", "#6EC6BE", C_TEAL, C_NAVY],
+    N=256,
+)
 
 
 def load_jsonl(p: Path):
@@ -66,21 +88,25 @@ def load_jsonl(p: Path):
 
 
 def save_fig(fig, stem: str):
-    fig.savefig(FIGS / f"{stem}.pdf", bbox_inches="tight")
-    fig.savefig(FIGS / f"{stem}.png", dpi=200, bbox_inches="tight")
+    fig.savefig(FIGS / f"{stem}.pdf", bbox_inches="tight", pad_inches=0.05)
+    fig.savefig(FIGS / f"{stem}.png", dpi=240, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
     print(f"Saved {stem}.{{pdf,png}}")
 
 
 def fig1_robustness_and_domains(s1):
-    models = sorted({r["model"] for r in s1}, key=lambda m: -np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]))
+    apply_paper_style()
+    models = sorted(
+        {r["model"] for r in s1},
+        key=lambda m: -np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]),
+    )
     conds = ["clean", "quiet_m12db", "mic_bandlimit", "noisy_snr15", "reverb_room"]
-    cond_lbls = ["Clean", "Quiet\n(-12 dB)", "Mic\nBandlimit", "Noisy\n(+15 dB)", "Room\nReverb"]
+    cond_lbls = ["Clean", "Quiet\n(-12 dB)", "Mic\nBand", "Noisy\n(+15 dB)", "Room\nReverb"]
     corpora = [
         "unseen_ears_speech", "unseen_uk", "unseen_ears_shout", "unseen_vctk",
         "unseen_spanish", "unseen_gtsinger", "unseen_m4singer", "unseen_vocalset", "unseen_ears_whisper",
     ]
-    corp_lbls = ["EARS\nSpeech", "UK/IE", "EARS\nShout", "VCTK", "Spanish", "GTSinger", "M4Singer", "VocalSet", "EARS\nWhisper"]
+    corp_lbls = ["EARS\nSpch", "UK/IE", "EARS\nShout", "VCTK", "Spanish", "GTSing", "M4Sing", "VocalSet", "EARS\nWhisp"]
 
     mat_c = np.zeros((len(models), len(conds)))
     mat_d = np.zeros((len(models), len(corpora)))
@@ -90,51 +116,78 @@ def fig1_robustness_and_domains(s1):
         for j, cp in enumerate(corpora):
             mat_d[i, j] = np.nanmean([r["vc_score"] for r in s1 if r["model"] == m and r["corpus"] == cp and r["condition"] == "clean"])
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.15), gridspec_kw={"width_ratios": [1.0, 1.65], "wspace": 0.12})
-    im1 = ax1.imshow(mat_c, cmap="YlGnBu", vmin=22, vmax=84, aspect="auto")
+    fig = plt.figure(figsize=(11.6, 4.15))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.02, 1.72], wspace=0.14)
+    ax1 = fig.add_subplot(gs[0, 0])
+    ax2 = fig.add_subplot(gs[0, 1])
+
+    im1 = ax1.imshow(mat_c, cmap=HSVC_CMAP, vmin=22, vmax=84, aspect="auto")
     ax1.set_xticks(range(len(conds)))
-    ax1.set_xticklabels(cond_lbls, fontsize=7.6)
+    ax1.set_xticklabels(cond_lbls, fontsize=7.4)
     ax1.set_yticks(range(len(models)))
-    ax1.set_yticklabels([SHORT.get(m, m) for m in models], fontsize=7.5)
-    ax1.set_title("(a) Clean vs. Degraded (VC Score)", fontsize=9.0)
+    ax1.set_yticklabels([SHORT.get(m, m) for m in models], fontsize=7.3)
+    ax1.grid(False)
+    for sp in ("top", "right", "bottom", "left"):
+        ax1.spines[sp].set_color(C_CARD_EDGE)
+        ax1.spines[sp].set_visible(True)
+    panel_header(ax1, "A", "5-Condition Robustness (VC Score)", accent=C_NAVY, y=1.03, fontsize=9.0)
     for i in range(len(models)):
         for j in range(len(conds)):
             v = mat_c[i, j]
-            ax1.text(j, i, f"{v:.1f}", ha="center", va="center", fontsize=6.6, color="white" if v > 56 else "#1A2530")
+            ax1.text(
+                j, i, f"{v:.1f}", ha="center", va="center", fontsize=6.5,
+                color="white" if v > 56 else C_INK,
+                fontweight="bold" if i < 2 else "normal",
+            )
 
-    im2 = ax2.imshow(mat_d, cmap="YlGnBu", vmin=22, vmax=84, aspect="auto")
+    im2 = ax2.imshow(mat_d, cmap=HSVC_CMAP, vmin=22, vmax=84, aspect="auto")
     ax2.set_xticks(range(len(corpora)))
-    ax2.set_xticklabels(corp_lbls, fontsize=7.5)
+    ax2.set_xticklabels(corp_lbls, fontsize=7.3)
     ax2.set_yticks(range(len(models)))
     ax2.set_yticklabels([])
-    ax2.set_title("(b) 9 Unseen Domains (Clean VC Score)", fontsize=9.0)
+    ax2.tick_params(axis="y", length=0)
+    ax2.grid(False)
+    for sp in ("top", "right", "bottom", "left"):
+        ax2.spines[sp].set_color(C_CARD_EDGE)
+        ax2.spines[sp].set_visible(True)
+    panel_header(ax2, "B", "9-Corpus Unseen Domain Breakdown (Clean)", accent=C_TEAL, y=1.03, fontsize=9.0)
     for i in range(len(models)):
         for j in range(len(corpora)):
             v = mat_d[i, j]
-            ax2.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=6.6, color="white" if v > 56 else "#1A2530")
+            ax2.text(
+                j, i, f"{v:.0f}", ha="center", va="center", fontsize=6.5,
+                color="white" if v > 56 else C_INK,
+                fontweight="bold" if i < 2 else "normal",
+            )
 
-    cbar = fig.colorbar(im2, ax=[ax1, ax2], fraction=0.016, pad=0.018)
-    cbar.set_label("Composite VC Score (0-100)", fontsize=8.0)
+    cbar = fig.colorbar(im2, ax=ax2, fraction=0.026, pad=0.018)
+    cbar.set_label("VC Score (0-100)", fontsize=7.6, color=C_INK)
+    cbar.ax.tick_params(labelsize=7.0, colors=C_INK)
+    cbar.outline.set_edgecolor(C_CARD_EDGE)
+
+    add_panel_cards(fig, [[ax1], [ax2, cbar.ax]], accents=[C_NAVY, C_TEAL], pad_top=0.026, pad_bottom=0.024)
     save_fig(fig, "fig_robustness_domains")
 
 
 def fig2_pitch_transposition(s2):
+    apply_paper_style()
     order = [
-        ("HSVC V5 One-Shot (48k)", "#0B4F6C", "D", "-"),
-        ("HSVC V5 (48k, Multi-Spk)", "#0E8A7D", "*", "-"),
-        ("Seed-VC Singing (44.1k, 25 ODE)", "#6C5CE7", "^", "--"),
-        ("YingMusic-SVC (44.1k, 25 ODE)", "#A29BFE", "s", "--"),
-        ("FreeSVC (24k)", "#D97706", "v", "-."),
-        ("HierSpeech++ (48k)", "#E11D48", "o", "-."),
-        ("Seed-VC Speech (22k, Non-F0 Control)", "#64748B", "X", ":"),
+        ("HSVC V5 (48k, Multi-Spk)", C_TEAL, "*", "-", 2.1, 7.5),
+        ("HSVC V5 One-Shot (48k)", C_NAVY, "D", "-", 1.8, 5.2),
+        ("Seed-VC Singing (44.1k, 25 ODE)", C_CORAL, "^", "--", 1.7, 5.5),
+        ("YingMusic-SVC (44.1k, 25 ODE)", C_PURPLE, "s", "--", 1.6, 5.0),
+        ("FreeSVC (24k)", C_GOLD, "v", "-.", 1.5, 5.2),
+        ("HierSpeech++ (48k)", C_SKY, "o", "-.", 1.5, 5.0),
+        ("Seed-VC Speech (22k, Non-F0 Control)", C_SLATE_LT, "X", ":", 1.4, 5.2),
     ]
     shifts = [-6.0, 0.0, 6.0, 12.0]
     x_pos = np.arange(len(shifts))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 3.25))
-    for m, col, mk, ls in order:
-        f1_m, f1_lo, f1_hi = [], [], []
-        oct_m = []
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 3.45))
+    plt.subplots_adjust(wspace=0.22, bottom=0.22)
+
+    for m, col, mk, ls, lw, ms in order:
+        f1_m, f1_lo, f1_hi, oct_m = [], [], [], []
         for ps in shifts:
             rs = [r for r in s2 if r["model"] == m and abs(r.get("pitch_shift", 0) - ps) < 0.01]
             mu, lo, hi = bootstrap_ci([r["pitch_f1_50c"] for r in rs], n_resamples=1000, seed=42)
@@ -142,35 +195,34 @@ def fig2_pitch_transposition(s2):
             f1_lo.append(lo)
             f1_hi.append(hi)
             oct_m.append(float(np.nanmean([r["octave_err_pct"] for r in rs])))
-        lw = 1.9 if "HSVC" in m else 1.5
-        ms = 7 if mk == "*" else 5.2
         ax1.plot(x_pos, f1_m, color=col, marker=mk, linestyle=ls, linewidth=lw, markersize=ms, label=SHORT.get(m, m))
         ax1.fill_between(x_pos, f1_lo, f1_hi, color=col, alpha=0.10)
         ax2.plot(x_pos, oct_m, color=col, marker=mk, linestyle=ls, linewidth=lw, markersize=ms, label=SHORT.get(m, m))
 
     for ax in (ax1, ax2):
+        style_axes_clean(ax, grid_axis="y")
         ax.set_xticks(x_pos)
-        ax.set_xticklabels(["-6 st", "0 st", "+6 st", "+12 st (Oct Up)"])
-        ax.set_xlabel("Requested Pitch Transposition (Semitones)")
-        ax.grid(True, linestyle="--", alpha=0.28)
+        ax.set_xticklabels(["-6 st", "0 st", "+6 st", "+12 st (Oct Up)"], fontsize=7.8)
+        ax.set_xlabel("Pitch Transposition (Semitones)", fontsize=8.0)
 
-    ax1.set_ylabel("Pitch F1@50c (higher=better)")
-    ax1.set_ylim(-0.03, 1.03)
-    ax1.set_title("(a) Transposition Fidelity Across 1.5 Octaves (95% CI)")
+    ax1.set_ylabel("Pitch Continuity F1@50c", fontsize=8.0)
+    ax1.set_ylim(-0.04, 1.05)
+    panel_header(ax1, "A", "Transposition Fidelity (95% Bootstrap CI)", accent=C_TEAL, y=1.04, fontsize=9.0)
+    pill(ax1, 2.35, 0.36, "External SVC drops to\n0.12-0.66 at +12 st", color=C_CORAL, bg=BG_CORAL, fontsize=6.7)
 
-    ax2.set_ylabel("Octave Error Rate (%, lower=better)")
-    ax2.set_ylim(-2, 56)
-    ax2.set_title("(b) Octave-Folding Failure Rate Under Transposition")
+    ax2.set_ylabel("Octave Error Rate (%)", fontsize=8.0)
+    ax2.set_ylim(-2.5, 57)
+    panel_header(ax2, "B", "Octave-Folding Failure Under Transposition", accent=C_CORAL, y=1.04, fontsize=9.0)
+    pill(ax2, 1.82, 43.0, "17.0-50.5% oct err\nin external F0 models", color=C_CORAL, bg=BG_CORAL, fontsize=6.7)
 
     handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.10))
-    fig.tight_layout(rect=[0, 0.05, 1, 1])
+    add_panel_cards(fig, [[ax1], [ax2]], accents=[C_TEAL, C_CORAL], pad_top=0.026, pad_bottom=0.024)
+    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, fontsize=7.3, bbox_to_anchor=(0.5, 0.02))
     save_fig(fig, "fig_pitch_transposition")
 
 
-def fig3_forensics_battery(s1, stress, speed):
-    models = sorted({r["model"] for r in s1}, key=lambda m: -np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]))
-    # Pick top/representative 12 spanning all 10 paradigms for clean readability
+def fig3_forensics_battery(s1, stress):
+    apply_paper_style()
     sel = [
         "HSVC V5 (48k, Multi-Spk)",
         "HSVC V5 One-Shot (48k)",
@@ -196,43 +248,52 @@ def fig3_forensics_battery(s1, stress, speed):
         for m in sel
     ]
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12.0, 3.45), sharey=True)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(11.8, 3.65), sharey=True)
+    plt.subplots_adjust(wspace=0.14)
+
     h = 0.36
-    ax1.barh(y - h / 2, [-v for v in sil], height=h, color="#0E8A7D", alpha=0.9, label="Pure Silence")
-    ax1.barh(y + h / 2, [-v for v in pau], height=h, color="#1B4F72", alpha=0.8, label="Inter-Phrase Pauses")
+    # Subtle zebra bands matching HSVC plot_style
+    for ax in (ax1, ax2, ax3):
+        style_axes_clean(ax, grid_axis="x")
+        for i in range(0, len(sel), 2):
+            ax.axhspan(i - 0.5, i + 0.5, color=C_ZEBRA, zorder=0)
+
+    ax1.barh(y - h / 2, [-v for v in sil], height=h, color=C_TEAL, alpha=0.92, label="Pure Silence", zorder=3)
+    ax1.barh(y + h / 2, [-v for v in pau], height=h, color=C_NAVY, alpha=0.88, label="Inter-Phrase Pause", zorder=3)
     ax1.set_yticks(y)
-    ax1.set_yticklabels(lbls, fontsize=7.5)
+    ax1.set_yticklabels(lbls, fontsize=7.4)
     ax1.invert_yaxis()
-    ax1.set_xlabel("Silence Suppression (-dBFS, higher=quieter)")
-    ax1.set_xlim(0, 275)
-    ax1.set_title("(a) Silence & Pause Leakage")
-    ax1.legend(loc="lower right", frameon=True, framealpha=0.9, fontsize=6.9)
-    ax1.grid(axis="x", linestyle="--", alpha=0.25)
+    ax1.set_xlabel("Suppression (-dBFS, higher=quieter)", fontsize=7.8)
+    ax1.set_xlim(0, 278)
+    panel_header(ax1, "A", "Silence & Pause Leakage", accent=C_TEAL, y=1.04, fontsize=8.9)
+    ax1.legend(loc="lower right", frameon=True, facecolor="white", edgecolor=C_CARD_EDGE, fontsize=6.6)
 
-    cols_p = ["#0E8A7D" if v < 15 else ("#D97706" if v < 50 else "#DC2626") for v in pnk]
-    ax2.barh(y, pnk, color=cols_p, alpha=0.88, edgecolor="#1F2937", linewidth=0.5)
+    cols_p = [C_TEAL if v < 15 else (C_GOLD if v < 50 else C_CORAL) for v in pnk]
+    ax2.barh(y, pnk, height=0.62, color=cols_p, alpha=0.90, zorder=3)
     for i, v in enumerate(pnk):
-        ax2.text(v + 1.8, i, f"{v:.1f}%", va="center", fontsize=7.0)
-    ax2.set_xlim(0, 120)
-    ax2.set_xlabel("Spurious Voiced Frames on Pink Noise (%)")
-    ax2.set_title("(b) Noise Voicing Hallucination")
-    ax2.grid(axis="x", linestyle="--", alpha=0.25)
+        ax2.text(v + 2.0, i, f"{v:.1f}%", va="center", fontsize=6.8, color=C_INK, fontweight="bold" if v >= 50 else "normal")
+    ax2.set_xlim(0, 122)
+    ax2.set_xlabel("Spurious Voiced Frames (%)", fontsize=7.8)
+    panel_header(ax2, "B", "Pink-Noise Voicing Hallucination", accent=C_CORAL, y=1.04, fontsize=8.9)
 
-    cols_l = ["#0E8A7D" if v < 2.0 else ("#6366F1" if v < 5.0 else "#DC2626") for v in lufs_sd]
-    ax3.barh(y, lufs_sd, color=cols_l, alpha=0.88, edgecolor="#1F2937", linewidth=0.5)
+    cols_l = [C_TEAL if v < 2.0 else (C_NAVY if v < 5.0 else C_CORAL) for v in lufs_sd]
+    ax3.barh(y, lufs_sd, height=0.62, color=cols_l, alpha=0.90, zorder=3)
     for i, v in enumerate(lufs_sd):
-        ax3.text(v + 0.15, i, f"{v:.2f} dB", va="center", fontsize=7.0)
+        ax3.text(v + 0.16, i, f"{v:.2f} dB", va="center", fontsize=6.8, color=C_INK, fontweight="bold" if v < 2.0 else "normal")
     ax3.set_xlim(0, 11.4)
-    ax3.set_xlabel("Cross-Utterance Loudness SD (dB LUFS)")
-    ax3.set_title("(c) Broadcast Loudness Spread")
-    ax3.grid(axis="x", linestyle="--", alpha=0.25)
+    ax3.set_xlabel("Cross-Utterance Loudness SD (dB)", fontsize=7.8)
+    panel_header(ax3, "C", "Broadcast Loudness Spread", accent=C_NAVY, y=1.04, fontsize=8.9)
 
-    fig.tight_layout()
+    add_panel_cards(fig, [[ax1], [ax2], [ax3]], accents=[C_TEAL, C_CORAL, C_NAVY], pad_top=0.026, pad_bottom=0.024)
     save_fig(fig, "fig_forensics_battery")
 
 
 def fig4_significance_and_pareto(s1, speed):
-    models = sorted({r["model"] for r in s1}, key=lambda m: -np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]))
+    apply_paper_style()
+    models = sorted(
+        {r["model"] for r in s1},
+        key=lambda m: -np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]),
+    )
     paired = {m: {} for m in models}
     for r in s1:
         k = f"{r['clip_id']}|{r['condition']}|{r['target_speaker']}"
@@ -252,33 +313,42 @@ def fig4_significance_and_pareto(s1, speed):
                 grid[i, j] = -1.0
                 grid[j, i] = 1.0
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.15), gridspec_kw={"width_ratios": [1.0, 1.2], "wspace": 0.25})
-    cmap = matplotlib.colors.ListedColormap(["#FCA5A5", "#E5E7EB", "#10B981"])
+    fig = plt.figure(figsize=(11.6, 4.15))
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.0, 1.24], wspace=0.24)
+    ax1 = fig.add_subplot(gs[0, 0])
+    ax2 = fig.add_subplot(gs[0, 1])
+
+    # Coherent HSVC palette for significance: Soft Coral (Loss) / Cool Slate (Tie) / Teal (Win)
+    cmap = mcolors.ListedColormap(["#F5C2A3", "#E2E8F0", C_TEAL])
     ax1.imshow(grid, cmap=cmap, vmin=-1, vmax=1, aspect="equal")
     lbls = [SHORT.get(m, m) for m in models]
     ax1.set_xticks(range(n))
-    ax1.set_xticklabels(lbls, rotation=52, ha="right", fontsize=6.5)
+    ax1.set_xticklabels(lbls, rotation=50, ha="right", fontsize=6.4)
     ax1.set_yticks(range(n))
-    ax1.set_yticklabels(lbls, fontsize=6.7)
-    ax1.set_title("(a) Pairwise Holm-Bonferroni Significance (alpha = 0.05)", fontsize=9.0)
+    ax1.set_yticklabels(lbls, fontsize=6.6)
+    ax1.grid(False)
+    for sp in ("top", "right", "bottom", "left"):
+        ax1.spines[sp].set_color(C_CARD_EDGE)
+        ax1.spines[sp].set_visible(True)
+    panel_header(ax1, "A", "Pairwise Holm-Bonferroni Significance (a=0.05)", accent=C_NAVY, y=1.03, fontsize=8.8)
     for i in range(n):
         for j in range(n):
             if i == j:
-                ax1.text(j, i, "-", ha="center", va="center", fontsize=6.2, color="#6B7280")
+                ax1.text(j, i, "-", ha="center", va="center", fontsize=6.0, color=C_SLATE_LT)
             elif grid[i, j] > 0:
-                ax1.text(j, i, "W", ha="center", va="center", fontsize=5.9, color="white", fontweight="bold")
+                ax1.text(j, i, "W", ha="center", va="center", fontsize=5.8, color="white", fontweight="bold")
             elif grid[i, j] < 0:
-                ax1.text(j, i, "L", ha="center", va="center", fontsize=5.9, color="#7F1D1D")
+                ax1.text(j, i, "L", ha="center", va="center", fontsize=5.8, color="#8A3B00")
             else:
-                ax1.text(j, i, ".", ha="center", va="center", fontsize=8.0, color="#6B7280")
+                ax1.text(j, i, ".", ha="center", va="center", fontsize=7.8, color=C_SLATE)
 
-    # Panel (b): Speed (xRT, log) vs Overall VC Score (4,320 evals), marker size = VRAM, color = SR tier
+    style_axes_clean(ax2, grid_axis="both")
     sp_models = speed["models"]
     offsets = {
-        "HSVC V5 (48k, Multi-Spk)": (-6, 7, "right"),
-        "HSVC V5 One-Shot (48k)": (-6, -12, "right"),
+        "HSVC V5 (48k, Multi-Spk)": (-7, 6, "right"),
+        "HSVC V5 One-Shot (48k)": (-7, -11, "right"),
         "YingMusic-SVC (44.1k, 25 ODE)": (6, 5, "left"),
-        "Seed-VC Singing (44.1k, 25 ODE)": (6, -11, "left"),
+        "Seed-VC Singing (44.1k, 25 ODE)": (6, -10, "left"),
         "HierSpeech++ (48k)": (6, 3, "left"),
         "FACodec v2 (16k)": (6, 4, "left"),
         "FreeSVC (24k)": (-6, 5, "right"),
@@ -288,7 +358,7 @@ def fig4_significance_and_pareto(s1, speed):
         "OpenVoice v2 (22k)": (-6, -9, "right"),
         "vec2wav 2.0 (24k)": (-6, -9, "right"),
         "MeanVC 2 (1-NFE, 16k)": (6, 4, "left"),
-        "MeanVC 2 (3-NFE, 16k)": (6, -10, "left"),
+        "MeanVC 2 (3-NFE, 16k)": (0, -12, "left"),
         "kNN-VC (16k)": (-6, 4, "right"),
         "LinearVC (16k)": (-6, -10, "right"),
     }
@@ -297,14 +367,16 @@ def fig4_significance_and_pareto(s1, speed):
         xrt = float(sp_models[m]["offline_xrt_med"])
         sr = int(sp_models[m]["meta"].get("native_sr", 16000))
         if "HSVC" in m:
-            col, mk, sz = ("#0E8A7D" if "One-Shot" not in m else "#0B4F6C"), ("*" if "One-Shot" not in m else "D"), (190 if "One-Shot" not in m else 85)
+            col = C_TEAL if "One-Shot" not in m else C_NAVY
+            mk = "*" if "One-Shot" not in m else "D"
+            sz = 185 if "One-Shot" not in m else 80
         elif sr >= 44100:
-            col, mk, sz = "#6C5CE7", "^", 72
+            col, mk, sz = C_CORAL, "^", 68
         elif sr >= 22000:
-            col, mk, sz = "#3B82F6", "o", 56
+            col, mk, sz = C_SKY, "o", 56
         else:
-            col, mk, sz = "#E11D48", "s", 54
-        ax2.scatter(xrt, vc, c=col, marker=mk, s=sz, edgecolors="#111827", linewidths=0.7, zorder=4)
+            col, mk, sz = C_SLATE, "s", 52
+        ax2.scatter(xrt, vc, c=col, marker=mk, s=sz, edgecolors=C_INK, linewidths=0.65, zorder=5)
         dx, dy, ha = offsets.get(m, (5, 3, "left"))
         ax2.annotate(
             SHORT.get(m, m),
@@ -314,26 +386,25 @@ def fig4_significance_and_pareto(s1, speed):
             fontsize=6.8,
             ha=ha,
             fontweight="bold" if "HSVC" in m else "normal",
-            color=col if "HSVC" in m else "#1F2937",
+            color=col if "HSVC" in m else C_INK,
         )
 
     ax2.set_xscale("log")
-    ax2.set_xlim(1.6, 220)
-    ax2.set_ylim(28, 74)
-    ax2.set_xlabel("Offline Throughput on RTX 3060 Ti (xRT, log scale)")
-    ax2.set_ylabel("Overall VC Score (9 Corpora x 5 Conds x 3 Targets)")
-    ax2.set_title("(b) Quality vs. Speed Frontier (16 Systems)", fontsize=9.0)
-    ax2.grid(True, which="both", linestyle="--", alpha=0.25)
+    ax2.set_xlim(1.6, 225)
+    ax2.set_ylim(21, 74.5)
+    ax2.set_xlabel("Offline Throughput on RTX 3060 Ti (xRT, log scale)", fontsize=8.0)
+    ax2.set_ylabel("Overall VC Score (4,320 Paired Evals)", fontsize=8.0)
+    panel_header(ax2, "B", "Quality vs. Speed Frontier (16 Systems)", accent=C_TEAL, y=1.03, fontsize=8.8)
 
-    from matplotlib.lines import Line2D
     leg = [
-        Line2D([0], [0], marker="*", color="w", markerfacecolor="#0E8A7D", markeredgecolor="#111", markersize=10, label="Affiliated ref. (48k, 80ms stream)"),
-        Line2D([0], [0], marker="^", color="w", markerfacecolor="#6C5CE7", markeredgecolor="#111", markersize=6.8, label="External 44.1-48 kHz"),
-        Line2D([0], [0], marker="o", color="w", markerfacecolor="#3B82F6", markeredgecolor="#111", markersize=6.8, label="External 22-24 kHz"),
-        Line2D([0], [0], marker="s", color="w", markerfacecolor="#E11D48", markeredgecolor="#111", markersize=6.3, label="External 16 kHz"),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor=C_TEAL, markeredgecolor=C_INK, markersize=9.5, label="Affiliated ref. (48k, 80ms)"),
+        Line2D([0], [0], marker="^", color="w", markerfacecolor=C_CORAL, markeredgecolor=C_INK, markersize=6.4, label="External 44.1-48 kHz"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor=C_SKY, markeredgecolor=C_INK, markersize=6.0, label="External 22-24 kHz"),
+        Line2D([0], [0], marker="s", color="w", markerfacecolor=C_SLATE, markeredgecolor=C_INK, markersize=5.8, label="External 16 kHz"),
     ]
-    ax2.legend(handles=leg, loc="lower left", frameon=True, framealpha=0.92, fontsize=6.6)
-    fig.tight_layout()
+    ax2.legend(handles=leg, loc="lower left", ncol=2, frameon=True, facecolor="white", edgecolor=C_CARD_EDGE, fontsize=6.1, columnspacing=0.8, handletextpad=0.3)
+
+    add_panel_cards(fig, [[ax1], [ax2]], accents=[C_NAVY, C_TEAL], pad_top=0.026, pad_bottom=0.024)
     save_fig(fig, "fig_significance_and_pareto")
 
 
@@ -345,7 +416,7 @@ def main():
 
     fig1_robustness_and_domains(s1)
     fig2_pitch_transposition(s2)
-    fig3_forensics_battery(s1, stress, speed)
+    fig3_forensics_battery(s1, stress)
     fig4_significance_and_pareto(s1, speed)
 
 

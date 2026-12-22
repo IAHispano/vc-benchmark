@@ -15,8 +15,8 @@
 \usepackage{titlesec}
 \titlespacing*{\section}{0pt}{5.5pt plus 1.5pt minus 1pt}{2.2pt plus 0.8pt}
 \titlespacing*{\subsection}{0pt}{4pt plus 1pt minus 0.8pt}{1.5pt plus 0.5pt}
-\titleformat{\section}{\normalfont\normalsize\bfseries\color{vcblue}}{\thesection}{0.55em}{}
-\titleformat{\subsection}{\normalfont\small\bfseries}{\thesubsection}{0.45em}{}
+\titleformat{\section}{\normalfont\normalsize\bfseries\color{hsvcblue}}{\thesection}{0.55em}{}
+\titleformat{\subsection}{\normalfont\small\bfseries\color{hsvcslate}}{\thesubsection}{0.45em}{}
 
 % Allow dense float+text sharing so figures/tables never waste float pages
 \renewcommand{\topfraction}{0.92}
@@ -45,10 +45,14 @@
 \renewcommand{\arraystretch}{0.88}
 
 \usepackage[numbers,sort&compress]{natbib}
-\usepackage[colorlinks=true,linkcolor=vcblue,citecolor=vcblue,urlcolor=vcblue]{hyperref}
+\usepackage[colorlinks=true,linkcolor=hsvcblue,citecolor=hsvcblue,urlcolor=hsvcblue]{hyperref}
 \usepackage[nameinlink,noabbrev]{cleveref}
 
-\definecolor{vcblue}{RGB}{24, 72, 108}
+% --- Exact HSVC Color Palette (synced 1:1 with HSVC/paper/main.tex & plot_style.py) ---
+\definecolor{hsvcblue}{RGB}{27, 79, 114}
+\definecolor{hsvcteal}{RGB}{14, 138, 125}
+\definecolor{hsvcorange}{RGB}{217, 95, 2}
+\definecolor{hsvcslate}{RGB}{51, 65, 85}
 
 \hypersetup{
   pdftitle={vc-benchmark: A Multi-Paradigm, Multi-Condition, and Forensic Benchmark for Speech and Singing Voice Conversion},
@@ -415,6 +419,8 @@ Seed-VC Speech (Non-F0 Ctrl) & 47.8 $\pm$ 2.9 & 0/6/0 & 0.018 & 11.9 & 0.025 & 8
 \toprule
 \textbf{System} & \textbf{Mode} & \textbf{SR} & \textbf{EN WER $\downarrow$} & \textbf{ES WER $\downarrow$} & \textbf{EN WL $\uparrow$} & \textbf{EN We $\uparrow$} & \textbf{ES We $\uparrow$} & \textbf{Sg WL $\uparrow$} & \textbf{Sg F1 $\uparrow$} & \textbf{Comb $\downarrow$} \\
 \midrule
+\multicolumn{11}{l}{\textit{Fine-Tuned 44.1--48\,kHz Systems (identical 213 VCTK \texttt{p225} training clips)}} \\
+\rowdiv
 RVC v2 (200e, \texttt{ir=0.75})$^\dagger$ & FT & 48k & 9.70\% & 21.22\% & \textbf{0.920} & \textbf{0.731} & \textbf{0.715} & \textbf{0.834} & 0.908 & 5.34 \\
 \rowdiv
 ShiroRVC Nagi2 (\texttt{ir=0.75}) & FT & 44.1k & 6.69\% & 18.36\% & 0.896 & 0.655 & 0.639 & 0.780 & 0.953 & 1.43 \\
@@ -425,6 +431,8 @@ HSVC V5 (100e, \texttt{ir=0.0 / 0.30})$^\dagger$ & FT & 48k & 7.27 / 7.56\% & 13
 \rowdiv
 HSVC V5 (100e, \texttt{ir=0.75})$^\dagger$ & FT & 48k & 7.85\% & 29.68\% & 0.903 & 0.658 & 0.683 & 0.829 & 0.952 & \textbf{$-$1.79} \\
 \midrule
+\multicolumn{11}{l}{\textit{Zero-Shot / One-Shot Systems (disjoint 10\,s \texttt{p225} training reference only)}} \\
+\rowdiv
 HSVC V5 One-Shot$^\dagger$ & ZS & 48k & 7.56\% & 13.58\% & 0.764 & 0.331 & 0.236 & 0.720 & \textbf{0.958} & 4.10 \\
 \rowdiv
 YingMusic-SVC (25 ODE) & ZS & 44.1k & 9.59\% & \textbf{12.18\%} & 0.824 & 0.544 & 0.518 & 0.754 & 0.911 & 2.81 \\
