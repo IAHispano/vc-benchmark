@@ -90,31 +90,31 @@ def fig1_robustness_and_domains(s1):
         for j, cp in enumerate(corpora):
             mat_d[i, j] = np.nanmean([r["vc_score"] for r in s1 if r["model"] == m and r["corpus"] == cp and r["condition"] == "clean"])
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.4), gridspec_kw={"width_ratios": [1.0, 1.65], "wspace": 0.14})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.15), gridspec_kw={"width_ratios": [1.0, 1.65], "wspace": 0.12})
     im1 = ax1.imshow(mat_c, cmap="YlGnBu", vmin=22, vmax=84, aspect="auto")
     ax1.set_xticks(range(len(conds)))
-    ax1.set_xticklabels(cond_lbls)
+    ax1.set_xticklabels(cond_lbls, fontsize=7.6)
     ax1.set_yticks(range(len(models)))
-    ax1.set_yticklabels([SHORT.get(m, m) for m in models])
-    ax1.set_title("(a) Clean vs. Degraded Robustness (VC Score ↑)")
+    ax1.set_yticklabels([SHORT.get(m, m) for m in models], fontsize=7.5)
+    ax1.set_title("(a) Clean vs. Degraded (VC Score)", fontsize=9.0)
     for i in range(len(models)):
         for j in range(len(conds)):
             v = mat_c[i, j]
-            ax1.text(j, i, f"{v:.1f}", ha="center", va="center", fontsize=6.8, color="white" if v > 56 else "#1A2530", fontweight="bold" if i < 2 else "normal")
+            ax1.text(j, i, f"{v:.1f}", ha="center", va="center", fontsize=6.6, color="white" if v > 56 else "#1A2530")
 
     im2 = ax2.imshow(mat_d, cmap="YlGnBu", vmin=22, vmax=84, aspect="auto")
     ax2.set_xticks(range(len(corpora)))
-    ax2.set_xticklabels(corp_lbls)
+    ax2.set_xticklabels(corp_lbls, fontsize=7.5)
     ax2.set_yticks(range(len(models)))
     ax2.set_yticklabels([])
-    ax2.set_title("(b) 9-Corpus Unseen Domain Breakdown (Clean VC Score ↑)")
+    ax2.set_title("(b) 9 Unseen Domains (Clean VC Score)", fontsize=9.0)
     for i in range(len(models)):
         for j in range(len(corpora)):
             v = mat_d[i, j]
-            ax2.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=6.8, color="white" if v > 56 else "#1A2530", fontweight="bold" if i < 2 else "normal")
+            ax2.text(j, i, f"{v:.0f}", ha="center", va="center", fontsize=6.6, color="white" if v > 56 else "#1A2530")
 
-    cbar = fig.colorbar(im2, ax=[ax1, ax2], fraction=0.018, pad=0.02)
-    cbar.set_label("Composite VC Score (0–100)")
+    cbar = fig.colorbar(im2, ax=[ax1, ax2], fraction=0.016, pad=0.018)
+    cbar.set_label("Composite VC Score (0-100)", fontsize=8.0)
     save_fig(fig, "fig_robustness_domains")
 
 
@@ -131,7 +131,7 @@ def fig2_pitch_transposition(s2):
     shifts = [-6.0, 0.0, 6.0, 12.0]
     x_pos = np.arange(len(shifts))
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.2, 4.1))
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.0, 3.25))
     for m, col, mk, ls in order:
         f1_m, f1_lo, f1_hi = [], [], []
         oct_m = []
@@ -142,28 +142,28 @@ def fig2_pitch_transposition(s2):
             f1_lo.append(lo)
             f1_hi.append(hi)
             oct_m.append(float(np.nanmean([r["octave_err_pct"] for r in rs])))
-        lw = 2.2 if "HSVC" in m else 1.5
-        ms = 8 if mk == "*" else 5.5
+        lw = 1.9 if "HSVC" in m else 1.5
+        ms = 7 if mk == "*" else 5.2
         ax1.plot(x_pos, f1_m, color=col, marker=mk, linestyle=ls, linewidth=lw, markersize=ms, label=SHORT.get(m, m))
         ax1.fill_between(x_pos, f1_lo, f1_hi, color=col, alpha=0.10)
         ax2.plot(x_pos, oct_m, color=col, marker=mk, linestyle=ls, linewidth=lw, markersize=ms, label=SHORT.get(m, m))
 
     for ax in (ax1, ax2):
         ax.set_xticks(x_pos)
-        ax.set_xticklabels(["−6 st", "0 st", "+6 st", "+12 st\n(Octave Up)"])
+        ax.set_xticklabels(["-6 st", "0 st", "+6 st", "+12 st (Oct Up)"])
         ax.set_xlabel("Requested Pitch Transposition (Semitones)")
         ax.grid(True, linestyle="--", alpha=0.28)
 
-    ax1.set_ylabel("Pitch Continuity F1@50c (↑ better)")
+    ax1.set_ylabel("Pitch F1@50c (higher=better)")
     ax1.set_ylim(-0.03, 1.03)
     ax1.set_title("(a) Transposition Fidelity Across 1.5 Octaves (95% CI)")
 
-    ax2.set_ylabel("Octave Error Rate (%, ↓ better)")
+    ax2.set_ylabel("Octave Error Rate (%, lower=better)")
     ax2.set_ylim(-2, 56)
     ax2.set_title("(b) Octave-Folding Failure Rate Under Transposition")
 
     handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.09))
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, bbox_to_anchor=(0.5, -0.10))
     fig.tight_layout(rect=[0, 0.05, 1, 1])
     save_fig(fig, "fig_pitch_transposition")
 
@@ -196,34 +196,34 @@ def fig3_forensics_battery(s1, stress, speed):
         for m in sel
     ]
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12.4, 4.6), sharey=True)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(12.0, 3.45), sharey=True)
     h = 0.36
     ax1.barh(y - h / 2, [-v for v in sil], height=h, color="#0E8A7D", alpha=0.9, label="Pure Silence")
     ax1.barh(y + h / 2, [-v for v in pau], height=h, color="#1B4F72", alpha=0.8, label="Inter-Phrase Pauses")
     ax1.set_yticks(y)
-    ax1.set_yticklabels(lbls)
+    ax1.set_yticklabels(lbls, fontsize=7.5)
     ax1.invert_yaxis()
-    ax1.set_xlabel("Silence Suppression (−dBFS, ↑ quieter)")
+    ax1.set_xlabel("Silence Suppression (-dBFS, higher=quieter)")
     ax1.set_xlim(0, 275)
     ax1.set_title("(a) Silence & Pause Leakage")
-    ax1.legend(loc="lower right", frameon=True, framealpha=0.9, fontsize=7.0)
+    ax1.legend(loc="lower right", frameon=True, framealpha=0.9, fontsize=6.9)
     ax1.grid(axis="x", linestyle="--", alpha=0.25)
 
     cols_p = ["#0E8A7D" if v < 15 else ("#D97706" if v < 50 else "#DC2626") for v in pnk]
     ax2.barh(y, pnk, color=cols_p, alpha=0.88, edgecolor="#1F2937", linewidth=0.5)
     for i, v in enumerate(pnk):
-        ax2.text(v + 1.8, i, f"{v:.1f}%", va="center", fontsize=7.2)
-    ax2.set_xlim(0, 118)
-    ax2.set_xlabel("Spurious Voiced Frames on Pink Noise (%, ↓)")
+        ax2.text(v + 1.8, i, f"{v:.1f}%", va="center", fontsize=7.0)
+    ax2.set_xlim(0, 120)
+    ax2.set_xlabel("Spurious Voiced Frames on Pink Noise (%)")
     ax2.set_title("(b) Noise Voicing Hallucination")
     ax2.grid(axis="x", linestyle="--", alpha=0.25)
 
     cols_l = ["#0E8A7D" if v < 2.0 else ("#6366F1" if v < 5.0 else "#DC2626") for v in lufs_sd]
     ax3.barh(y, lufs_sd, color=cols_l, alpha=0.88, edgecolor="#1F2937", linewidth=0.5)
     for i, v in enumerate(lufs_sd):
-        ax3.text(v + 0.15, i, f"{v:.2f} dB", va="center", fontsize=7.2)
-    ax3.set_xlim(0, 11.2)
-    ax3.set_xlabel("Cross-Utterance Loudness SD (dB LUFS, ↓)")
+        ax3.text(v + 0.15, i, f"{v:.2f} dB", va="center", fontsize=7.0)
+    ax3.set_xlim(0, 11.4)
+    ax3.set_xlabel("Cross-Utterance Loudness SD (dB LUFS)")
     ax3.set_title("(c) Broadcast Loudness Spread")
     ax3.grid(axis="x", linestyle="--", alpha=0.25)
 
@@ -252,25 +252,25 @@ def fig4_significance_and_pareto(s1, speed):
                 grid[i, j] = -1.0
                 grid[j, i] = 1.0
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.2, 5.0), gridspec_kw={"width_ratios": [1.05, 1.15], "wspace": 0.28})
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 4.15), gridspec_kw={"width_ratios": [1.0, 1.2], "wspace": 0.25})
     cmap = matplotlib.colors.ListedColormap(["#FCA5A5", "#E5E7EB", "#10B981"])
     ax1.imshow(grid, cmap=cmap, vmin=-1, vmax=1, aspect="equal")
     lbls = [SHORT.get(m, m) for m in models]
     ax1.set_xticks(range(n))
-    ax1.set_xticklabels(lbls, rotation=55, ha="right", fontsize=6.8)
+    ax1.set_xticklabels(lbls, rotation=52, ha="right", fontsize=6.5)
     ax1.set_yticks(range(n))
-    ax1.set_yticklabels(lbls, fontsize=7.0)
-    ax1.set_title("(a) Pairwise Holm–Bonferroni Significance (α = 0.05)")
+    ax1.set_yticklabels(lbls, fontsize=6.7)
+    ax1.set_title("(a) Pairwise Holm-Bonferroni Significance (alpha = 0.05)", fontsize=9.0)
     for i in range(n):
         for j in range(n):
             if i == j:
-                ax1.text(j, i, "—", ha="center", va="center", fontsize=6.5, color="#6B7280")
+                ax1.text(j, i, "-", ha="center", va="center", fontsize=6.2, color="#6B7280")
             elif grid[i, j] > 0:
-                ax1.text(j, i, "W", ha="center", va="center", fontsize=6.2, color="white", fontweight="bold")
+                ax1.text(j, i, "W", ha="center", va="center", fontsize=5.9, color="white", fontweight="bold")
             elif grid[i, j] < 0:
-                ax1.text(j, i, "L", ha="center", va="center", fontsize=6.2, color="#7F1D1D")
+                ax1.text(j, i, "L", ha="center", va="center", fontsize=5.9, color="#7F1D1D")
             else:
-                ax1.text(j, i, "·", ha="center", va="center", fontsize=8.0, color="#6B7280")
+                ax1.text(j, i, ".", ha="center", va="center", fontsize=8.0, color="#6B7280")
 
     # Panel (b): Speed (xRT, log) vs Overall VC Score (4,320 evals), marker size = VRAM, color = SR tier
     sp_models = speed["models"]
@@ -320,19 +320,19 @@ def fig4_significance_and_pareto(s1, speed):
     ax2.set_xscale("log")
     ax2.set_xlim(1.6, 220)
     ax2.set_ylim(28, 74)
-    ax2.set_xlabel("Offline Throughput on RTX 3060 Ti (×RT, log scale, ↑ faster)")
-    ax2.set_ylabel("Overall VC Score (9 Corpora × 5 Conds × 3 Targets, ↑)")
-    ax2.set_title("(b) Quality vs. Speed Pareto Frontier (16 Systems)")
+    ax2.set_xlabel("Offline Throughput on RTX 3060 Ti (xRT, log scale)")
+    ax2.set_ylabel("Overall VC Score (9 Corpora x 5 Conds x 3 Targets)")
+    ax2.set_title("(b) Quality vs. Speed Frontier (16 Systems)", fontsize=9.0)
     ax2.grid(True, which="both", linestyle="--", alpha=0.25)
 
     from matplotlib.lines import Line2D
     leg = [
-        Line2D([0], [0], marker="*", color="w", markerfacecolor="#0E8A7D", markeredgecolor="#111", markersize=11, label="HSVC V5 (48k, 80ms stream)"),
-        Line2D([0], [0], marker="^", color="w", markerfacecolor="#6C5CE7", markeredgecolor="#111", markersize=7, label="External 44.1–48 kHz"),
-        Line2D([0], [0], marker="o", color="w", markerfacecolor="#3B82F6", markeredgecolor="#111", markersize=7, label="External 22–24 kHz"),
-        Line2D([0], [0], marker="s", color="w", markerfacecolor="#E11D48", markeredgecolor="#111", markersize=6.5, label="External 16 kHz"),
+        Line2D([0], [0], marker="*", color="w", markerfacecolor="#0E8A7D", markeredgecolor="#111", markersize=10, label="Affiliated ref. (48k, 80ms stream)"),
+        Line2D([0], [0], marker="^", color="w", markerfacecolor="#6C5CE7", markeredgecolor="#111", markersize=6.8, label="External 44.1-48 kHz"),
+        Line2D([0], [0], marker="o", color="w", markerfacecolor="#3B82F6", markeredgecolor="#111", markersize=6.8, label="External 22-24 kHz"),
+        Line2D([0], [0], marker="s", color="w", markerfacecolor="#E11D48", markeredgecolor="#111", markersize=6.3, label="External 16 kHz"),
     ]
-    ax2.legend(handles=leg, loc="lower left", frameon=True, framealpha=0.92, fontsize=6.8)
+    ax2.legend(handles=leg, loc="lower left", frameon=True, framealpha=0.92, fontsize=6.6)
     fig.tight_layout()
     save_fig(fig, "fig_significance_and_pareto")
 
