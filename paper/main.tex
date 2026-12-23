@@ -132,7 +132,7 @@ Inspired by the factorial rigor of \texttt{pitch-benchmark}~\citep{nieradzik2026
 \rowdiv
 \texttt{hsvc\_v5\_oneshot}$^\dagger$ & Causal Harmonic-Spectral + 2.6M RefEnc & \texttt{IAHispano/HSVC} (\texttt{v5.0.0}) & Causal 80\,ms & 48\,kHz & 1, 2, 3 \\
 \rowdiv
-\texttt{rvc\_v2}$^\dagger$ & VITS + NSF-HiFi-GAN + FAISS & \texttt{IAHispano/Applio} (\texttt{1e7e7d30}) & Chunked SOLA & 48\,kHz & 3 (FT) \\
+\texttt{rvc\_v2}$^\dagger$ & VITS + NSF-HiFi-GAN + FAISS & \texttt{IAHispano/Applio} (\texttt{7953342e}) & Chunked SOLA & 48\,kHz & 3 (FT) \\
 \rowdiv
 \texttt{shiro\_rvc} & Rectified Flow + Nagi2 Vocoder & \texttt{ShiromiyaG/ShiroRVC} (\texttt{main}) & Offline & 44.1\,kHz & 3 (FT) \\
 \rowdiv
@@ -219,7 +219,7 @@ All experiments were executed on one NVIDIA RTX 3060 Ti (8\,GB) and AMD Ryzen 5 
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrrr@{}}
 \toprule
-\textbf{System} & \textbf{VC Score $\uparrow$} & \textbf{B/L/U} & \textbf{CV $\uparrow$} & \textbf{F1@50c $\uparrow$} & \textbf{Cents $\downarrow$} & \textbf{Oct\% $\downarrow$} & \textbf{RMS $\uparrow$} & \textbf{WL-SV $\uparrow$} & \textbf{WeSpk $\uparrow$} & \textbf{LUFS SD $\downarrow$} & \textbf{xRT $\uparrow$} \\
+\textbf{System} & \textbf{VC Score $\uparrow$} & \textbf{B/L/U} & \textbf{CV $\uparrow$} & \textbf{F1@50c $\uparrow$} & \textbf{Cents $\downarrow$} & \textbf{Oct\% $\downarrow$} & \textbf{RMS $\uparrow$} & \textbf{WL-SV $\uparrow$} & \textbf{WeSpk $\uparrow$} & \textbf{LUFS SD $\downarrow$} & \textbf{$\times$RT $\uparrow$} \\
 \midrule
 HSVC V5 (48k, Multi-Spk)$^\dagger$ & \textbf{67.8 $\pm$ 1.8} & \textbf{14/0/1} & \textbf{0.848} & 0.784 & 15.4 & \textbf{1.31} & 0.916 & 0.797 & 0.294 & \textbf{1.23} & 79.1 \\
 \rowdiv
@@ -266,7 +266,7 @@ LinearVC (16k) & 32.1 $\pm$ 1.6 & 0/15/0 & 0.641 & 0.043 & 656.8 & 5.47 & 0.790 
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
-\textbf{System} & \textbf{Params} & \textbf{Sil (dB) $\downarrow$} & \textbf{Pause (dB) $\downarrow$} & \textbf{Comb $\downarrow$} & \textbf{HF 8--16k $\uparrow$} & \textbf{Pink V\% $\downarrow$} & \textbf{Click $\Delta$Cr} & \textbf{xRT $\uparrow$} & \textbf{80ms p50/p95} & \textbf{VRAM} \\
+\textbf{System} & \textbf{Params} & \textbf{Sil (dB) $\downarrow$} & \textbf{Pause (dB) $\downarrow$} & \textbf{Comb $\downarrow$} & \textbf{HF 8--16k $\uparrow$} & \textbf{Pink V\% $\downarrow$} & \textbf{Click $\Delta$Cr} & \textbf{$\times$RT $\uparrow$} & \textbf{80ms p50/p95} & \textbf{VRAM} \\
 \midrule
 HSVC V5 (48k, Multi-Spk)$^\dagger$ & \textbf{21.8\,M} & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.96 & $-$25.0 & 33.3\% & $-$3.6 & 79.1$\pm$0.2 & \textbf{9.9 / 14.4\,ms} & 1643 \\
 \rowdiv
@@ -410,7 +410,7 @@ Seed-VC Speech (Non-F0 Ctrl) & 47.8 $\pm$ 2.9 & 0/6/0 & 0.018 & 11.9 & 0.025 & 8
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Suite 3 Matched VCTK \texttt{p225} Cross-Lingual ASR Showdown} (18 systems; EN 52 / ES 40 / Sing 36; greedy wav2vec2 CTC WER and dual SV vs.\ 20-clip held-out centroid). $^\dagger$Affiliated systems.}
+\caption{\textbf{Suite 3 Matched VCTK \texttt{p225} Cross-Lingual ASR Showdown} (18 systems; EN 52 / ES 40 / Sing 36; greedy wav2vec2 CTC WER and dual SV vs.\ 20-clip held-out centroid; 200\,Hz Comb measured on the 2\,s vocal probe vs.\ Table~\ref{tab:forensics}'s 3\,s log sweep). $^\dagger$Affiliated systems.}
 \label{tab:suite3}
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}

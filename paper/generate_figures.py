@@ -208,7 +208,7 @@ def fig2_pitch_transposition(s2):
     ax1.set_ylabel("Pitch Continuity F1@50c", fontsize=8.0)
     ax1.set_ylim(-0.04, 1.05)
     panel_header(ax1, "A", "Transposition Fidelity (95% Bootstrap CI)", accent=C_TEAL, y=1.04, fontsize=9.0)
-    pill(ax1, 2.35, 0.36, "External SVC drops to\n0.12-0.66 at +12 st", color=C_CORAL, bg=BG_CORAL, fontsize=6.7)
+    pill(ax1, 1.48, 0.24, "External SVC drops to\n0.12-0.66 at +12 st", color=C_CORAL, bg=BG_CORAL, fontsize=6.7)
 
     ax2.set_ylabel("Octave Error Rate (%)", fontsize=8.0)
     ax2.set_ylim(-2.5, 57)
@@ -223,20 +223,10 @@ def fig2_pitch_transposition(s2):
 
 def fig3_forensics_battery(s1, stress):
     apply_paper_style()
-    sel = [
-        "HSVC V5 (48k, Multi-Spk)",
-        "HSVC V5 One-Shot (48k)",
-        "YingMusic-SVC (44.1k, 25 ODE)",
-        "Seed-VC Singing (44.1k, 25 ODE)",
-        "HierSpeech++ (48k)",
-        "FACodec v2 (16k)",
-        "FreeSVC (24k)",
-        "Seed-VC Speech (22k, 25 ODE)",
-        "Chatterbox S3Gen (24k)",
-        "OpenVoice v2 (22k)",
-        "vec2wav 2.0 (24k)",
-        "MeanVC 2 (1-NFE, 16k)",
-    ]
+    sel = sorted(
+        {r["model"] for r in s1},
+        key=lambda m: -np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]),
+    )
     y = np.arange(len(sel))
     lbls = [SHORT.get(m, m) for m in sel]
 
@@ -248,7 +238,7 @@ def fig3_forensics_battery(s1, stress):
         for m in sel
     ]
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(11.8, 3.65), sharey=True)
+    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(11.8, 4.15), sharey=True)
     plt.subplots_adjust(wspace=0.14)
 
     h = 0.36
@@ -352,8 +342,8 @@ def fig4_significance_and_pareto(s1, speed):
         "HierSpeech++ (48k)": (6, 3, "left"),
         "FACodec v2 (16k)": (6, 4, "left"),
         "FreeSVC (24k)": (-6, 5, "right"),
-        "Seed-VC Speech (22k, 25 ODE)": (6, 5, "left"),
-        "Chatterbox S3Gen (24k)": (6, -10, "left"),
+        "Seed-VC Speech (22k, 25 ODE)": (6, 8, "left"),
+        "Chatterbox S3Gen (24k)": (6, -12, "left"),
         "FreeVC-24 (24k)": (-6, -10, "right"),
         "OpenVoice v2 (22k)": (-6, -9, "right"),
         "vec2wav 2.0 (24k)": (-6, -9, "right"),

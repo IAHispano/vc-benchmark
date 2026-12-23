@@ -107,7 +107,7 @@ Guobin Ma, Yuxuan Xia, Yuepeng Jiang, Dake Guo, Hanke Xie, Jingbin Hu, Yanbo
 
 \bibitem[Aznar(2026)]{hsvc2026}
 Pascal Aznar.
-\newblock {HSVC}: Causal harmonic-spectral voice conversion at 48\,khz.
+\newblock {HSVC}: Causal harmonic-spectral voice conversion at {48\,kHz}.
 \newblock Software repository, AI Hispano, 2026.
 \newblock URL \url{https://github.com/IAHispano/HSVC}.
 
