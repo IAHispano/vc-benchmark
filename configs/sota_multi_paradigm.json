@@ -28,7 +28,7 @@
   },
   "models": [
     {"name": "HSVC V5 (48k)", "kind": "impl", "impl": "hsvc_v5", "model_path": "v5", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
-    {"name": "HSVC V5 One-Shot (48k)", "kind": "impl", "impl": "hsvc_v5_oneshot", "model_path": "v5", "ref_encoder_path": "path/to/HSVC-Base-48k_v5_21M_ref_encoder.pth", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
+    {"name": "HSVC V5 One-Shot (48k)", "kind": "impl", "impl": "hsvc_v5_oneshot", "model_path": "v5", "ref_encoder_path": "v5-ref-encoder", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},
     {"name": "RVC v2 (Applio)", "kind": "impl", "impl": "rvc_v2", "model_path": "path/to/rvc_model.pth", "index_path": "path/to/rvc.index", "targets": ["target_female_a"]},
     {"name": "ShiroRVC (Nagi2)", "kind": "impl", "impl": "shiro_rvc", "model_path": "path/to/shiro_flow.pth", "vocoder_path": "path/to/nagi2.pth", "targets": ["target_female_a"]},
     {"name": "OpenVoice v2 (22k)", "kind": "impl", "impl": "openvoice_v2", "targets": ["target_female_a", "target_male_a", "target_singer_a"]},

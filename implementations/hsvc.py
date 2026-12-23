@@ -21,10 +21,10 @@ class HSVCImplementation(BaseVCImplementation):
         native_sr=48000,
         streaming="Native causal 80 ms block (50 ms horizon)",
         repo_url="https://github.com/IAHispano/HSVC.git",
-        commit="main",
+        commit="v5.0.0",
         weights_hint="IAHispano/HSVC-Base-48k_v5_21M (auto-downloaded via variant='v5')",
         default_params_m=21.8,
-        paper="HSVC: Harmonic-Source Spectral Voice Conversion (IAHispano, 2026)",
+        paper="HSVC: Harmonic-Spectral Voice Conversion (AI Hispano, 2026)",
     )
 
     def __init__(self, name: Optional[str] = None, cfg: Optional[Dict[str, Any]] = None, device: str = "cuda"):
@@ -85,13 +85,14 @@ class HSVCOneShotImplementation(HSVCImplementation):
         native_sr=48000,
         streaming="Native causal 80 ms block (50 ms horizon)",
         repo_url="https://github.com/IAHispano/HSVC.git",
-        commit="main",
-        weights_hint="IAHispano/HSVC-Base-48k_v5_21M + HSVC-Base-48k_v5_21M_ref_encoder.pth",
+        commit="v5.0.0",
+        weights_hint="IAHispano/HSVC-Base-48k_v5_21M + HSVC-Base-48k_v5_21M_ref_encoder.pth (auto-downloaded via variant='v5-ref-encoder')",
         default_params_m=24.44,
-        paper="HSVC: Harmonic-Source Spectral Voice Conversion (IAHispano, 2026)",
+        paper="HSVC: Harmonic-Spectral Voice Conversion (AI Hispano, 2026)",
     )
 
     def __init__(self, name: Optional[str] = None, cfg: Optional[Dict[str, Any]] = None, device: str = "cuda"):
         cfg = dict(cfg or {})
         cfg.setdefault("use_ref_audio", True)
+        cfg.setdefault("ref_encoder_path", "v5-ref-encoder")
         super().__init__(name=name, cfg=cfg, device=device)

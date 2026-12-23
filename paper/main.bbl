@@ -1,4 +1,4 @@
-\begin{thebibliography}{18}
+\begin{thebibliography}{32}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -38,7 +38,9 @@ Sang-Hoon Lee, Ha-Yeong Choi, Seung-Bin Kim, and Seong-Whan Lee.
 \newblock {HierSpeech++}: Bridging the gap between semantic and acoustic
   representation of speech by hierarchical variational inference for zero-shot
   speech synthesis.
-\newblock \emph{arXiv preprint arXiv:2311.12454}, 2025.
+\newblock \emph{IEEE Transactions on Neural Networks and Learning Systems},
+  36\penalty0 (10):\penalty0 18422--18436, 2025.
+\newblock \doi{10.1109/TNNLS.2025.3584944}.
 
 \bibitem[Baas et~al.(2023)Baas, van Niekerk, and Kamper]{baas2023knnvc}
 Matthew Baas, Benjamin van Niekerk, and Herman Kamper.
@@ -99,14 +101,128 @@ Gongyu Chen, Xiaoyu Zhang, Zhenqiang Weng, Junjie Zheng, Da~Shen, Chaofan Ding,
   Zhu]{ma2026meanvc2}
 Guobin Ma, Yuxuan Xia, Yuepeng Jiang, Dake Guo, Hanke Xie, Jingbin Hu, Yanbo
   Wang, Lei Xie, and Pengcheng Zhu.
-\newblock {MeanVC2}: Robust low-latency streaming zero-shot voice conversion.
-\newblock \emph{arXiv preprint arXiv:2606.09050}, 2026.
+\newblock {MeanVC 2}: Robust low-latency streaming zero-shot voice conversion.
+\newblock \emph{arXiv preprint arXiv:2606.09050 (accepted at INTERSPEECH)},
+  2026.
+
+\bibitem[Aznar(2026)]{hsvc2026}
+Pascal Aznar.
+\newblock {HSVC}: Causal harmonic-spectral voice conversion at 48\,khz.
+\newblock Software repository, AI Hispano, 2026.
+\newblock URL \url{https://github.com/IAHispano/HSVC}.
 
 \bibitem[Nieradzik(2026)]{nieradzik2026pitchbenchmark}
 Lars Nieradzik.
 \newblock Pitch detection benchmark (v2.1).
 \newblock Software repository and benchmark dataset, 2026.
 \newblock URL \url{https://github.com/lars76/pitch-benchmark}.
+
+\bibitem[{AI Hispano}(2026)]{vcbenchmark2026}
+{AI Hispano}.
+\newblock {vc-benchmark}: Reproducible voice conversion evaluation suite.
+\newblock Software repository, 2026.
+\newblock URL \url{https://github.com/IAHispano/vc-benchmark}.
+
+\bibitem[Yamagishi et~al.(2019)Yamagishi, Veaux, and
+  MacDonald]{yamagishi2019vctk}
+Junichi Yamagishi, Christophe Veaux, and Kirsten MacDonald.
+\newblock {CSTR VCTK} corpus: {English} multi-speaker corpus for {CSTR} voice
+  cloning toolkit (version 0.92), 2019.
+
+\bibitem[Demirsahin et~al.(2020)Demirsahin, Kjartansson, Gutkin, and
+  Rivera]{demirsahin2020openslr_uk}
+Isin Demirsahin, Oddur Kjartansson, Alexander Gutkin, and Clara~E. Rivera.
+\newblock Open-source multi-speaker corpora of the {English} accents in the
+  {British Isles}.
+\newblock In \emph{Language Resources and Evaluation Conference (LREC)}, pages
+  6532--6541, 2020.
+
+\bibitem[Guevara-Rukoz et~al.(2020)Guevara-Rukoz, Demirsahin, He, Chu, Sarin,
+  Pipatsrisawat, Gutkin, Butryna, and Kjartansson]{guevara2020openslr_es}
+Adriana Guevara-Rukoz, Isin Demirsahin, Fei He, Shan-Hui~Cathy Chu,
+  Supheakmungkol Sarin, Knot Pipatsrisawat, Alexander Gutkin, Alena Butryna,
+  and Oddur Kjartansson.
+\newblock Crowdsourcing {Latin American Spanish} for low-resource
+  text-to-speech.
+\newblock In \emph{Language Resources and Evaluation Conference (LREC)}, pages
+  6504--6513, 2020.
+
+\bibitem[Richter et~al.(2024)Richter, Wu, Krenn, Welker, Lay, Watanabe,
+  Richard, and Gerkmann]{richter2024ears}
+Julius Richter, Yi-Chiao Wu, Steven Krenn, Simon Welker, Bunlong Lay, Shinji
+  Watanabe, Alexander Richard, and Timo Gerkmann.
+\newblock {EARS}: An anechoic fullband speech dataset benchmarked for speech
+  enhancement and dereverberation.
+\newblock In \emph{INTERSPEECH}, pages 4873--4877, 2024.
+\newblock \doi{10.21437/Interspeech.2024-153}.
+
+\bibitem[Zhang et~al.(2024)Zhang, Pan, Guo, Li, Zhu, Wang, Xu, Lu, Hong, Wang,
+  Zhang, He, Jiang, Chen, Yang, Zhou, Cheng, and Zhao]{zhang2024gtsinger}
+Yu~Zhang, Changhao Pan, Wenxiang Guo, Ruiqi Li, Zhiyuan Zhu, Jialei Wang,
+  Wenhao Xu, Jingyu Lu, Zhiqing Hong, Chuxin Wang, LiChao Zhang, Jinzheng He,
+  Ziyue Jiang, Yuxin Chen, Chen Yang, Jiecheng Zhou, Xinyu Cheng, and Zhou
+  Zhao.
+\newblock {GTSinger}: A global multi-technique singing corpus with realistic
+  music scores for all singing tasks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~37, 2024.
+\newblock \doi{10.52202/079017-0034}.
+
+\bibitem[Zhang et~al.(2022)Zhang, Li, Wang, Deng, Liu, Ren, He, Huang, Zhu,
+  Chen, and Zhao]{zhang2022m4singer}
+Lichao Zhang, Ruiqi Li, Shoutong Wang, Liqun Deng, Jinglin Liu, Yi~Ren,
+  Jinzheng He, Rongjie Huang, Jieming Zhu, Xiao Chen, and Zhou Zhao.
+\newblock {M4Singer}: A multi-style, multi-singer and musical score provided
+  {Mandarin} singing corpus.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~35, 2022.
+\newblock \doi{10.52202/068431-0501}.
+
+\bibitem[Wilkins et~al.(2018)Wilkins, Seetharaman, Wahl, and
+  Pardo]{wilkins2018vocalset}
+Julia Wilkins, Prem Seetharaman, Alison Wahl, and Bryan Pardo.
+\newblock {VocalSet}: A singing voice dataset.
+\newblock In \emph{International Society for Music Information Retrieval
+  Conference (ISMIR)}, pages 468--474, 2018.
+
+\bibitem[Nguyen et~al.(2023)Nguyen, Hsu, d'Avirro, Shi, Gat, Fazel-Zarandi,
+  Remez, Copet, Synnaeve, Hassid, Kreuk, Adi, and Dupoux]{nguyen2023expresso}
+Tu~Anh Nguyen, Wei-Ning Hsu, Antony d'Avirro, Bowen Shi, Itai Gat, Maryam
+  Fazel-Zarandi, Tal Remez, Jade Copet, Gabriel Synnaeve, Michael Hassid, Felix
+  Kreuk, Yossi Adi, and Emmanuel Dupoux.
+\newblock {EXPRESSO}: A benchmark and analysis of discrete expressive speech
+  resynthesis.
+\newblock In \emph{INTERSPEECH}, 2023.
+
+\bibitem[Baevski et~al.(2020)Baevski, Zhou, Mohamed, and
+  Auli]{baevski2020wav2vec2}
+Alexei Baevski, Yuhao Zhou, Abdelrahman Mohamed, and Michael Auli.
+\newblock {wav2vec 2.0}: A framework for self-supervised learning of speech
+  representations.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, volume~33, pages 12449--12460, 2020.
+
+\bibitem[Qian et~al.(2022)Qian, Zhang, Gao, Ni, Lai, Cox, Hasegawa-Johnson, and
+  Chang]{qian2022contentvec}
+Kaizhi Qian, Yang Zhang, Heting Gao, Junrui Ni, Cheng-I Lai, David Cox, Mark
+  Hasegawa-Johnson, and Shiyu Chang.
+\newblock {ContentVec}: An improved self-supervised speech representation by
+  disentangling speakers.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  18003--18017. PMLR, 2022.
+
+\bibitem[Wei et~al.(2023)Wei, Cao, Dan, and Chen]{wei2023rmvpe}
+Haojie Wei, Xueke Cao, Tangpeng Dan, and Yueguo Chen.
+\newblock {RMVPE}: A robust model for vocal pitch estimation in polyphonic
+  music.
+\newblock In \emph{INTERSPEECH}, pages 5421--5425, 2023.
+\newblock \doi{10.21437/Interspeech.2023-528}.
+
+\bibitem[{International Telecommunication Union}(2015)]{itu2015bs1770}
+{International Telecommunication Union}.
+\newblock Algorithms to measure audio programme loudness and true-peak audio
+  level.
+\newblock Technical Report Recommendation BS.1770-4, ITU-R, 2015.
 
 \bibitem[Chen et~al.(2022)Chen, Wang, Chen, Wu, Liu, Chen, Li, Kanda, Yoshioka,
   Xiao, et~al.]{chen2022wavlm}

@@ -6,8 +6,8 @@ Self-contained, reproducible algorithm adapters for `vc-benchmark` (inspired by 
 
 | Key | Display Name | Paradigm | Native SR | Streaming | Pinned Upstream Repository & Commit |
 |---|---|---|---:|---|---|
-| `hsvc_v5` | HSVC V5 (48 kHz) | Causal Harmonic-Source Spectral-iSTFT + SpIn-v2 (FT / Multi-Spk) | 48,000 | Native causal 80 ms block (50 ms horizon) | `IAHispano/HSVC` (`main`) |
-| `hsvc_v5_oneshot` | HSVC V5 One-Shot (48 kHz) | Causal Harmonic-Source Spectral-iSTFT + RefEncoder (Zero-Shot) | 48,000 | Native causal 80 ms block (50 ms horizon) | `IAHispano/HSVC` (`main`) |
+| `hsvc_v5` | HSVC V5 (48 kHz) | Causal Harmonic-Source Spectral-iSTFT + SpIn-v2 (FT / Multi-Spk) | 48,000 | Native causal 80 ms block (50 ms horizon) | `IAHispano/HSVC` (`v5.0.0`) |
+| `hsvc_v5_oneshot` | HSVC V5 One-Shot (48 kHz) | Causal Harmonic-Source Spectral-iSTFT + RefEncoder (Zero-Shot) | 48,000 | Native causal 80 ms block (50 ms horizon) | `IAHispano/HSVC` (`v5.0.0`) |
 | `rvc_v2` | RVC v2 (Applio) | VITS + NSF-HiFi-GAN + FAISS Retrieval (Fine-Tuned) | 48,000 | Chunked SOLA (non-causal HiFi-GAN) | `IAHispano/Applio` (`main`) |
 | `shiro_rvc` | ShiroRVC (Rectified Flow + Nagi2) | Rectified Flow Mel Generator + Time-Domain Vocoder (FT) | 48,000 | Offline (non-causal Rectified Flow) | `ShiromiyaG/ShiroRVC` (`main`) |
 | `openvoice_v2` | OpenVoice v2 | Normalizing Flow + HiFi-GAN (Tone Color) | 22,050 | Offline (non-causal flow + HiFi-GAN) | `myshell-ai/OpenVoice` (`74a1d14`) |

@@ -15,5 +15,5 @@ jobs:
         run: uv sync --extra dev --extra diagnostics
       - name: Syntax check & CPU unit tests
         run: |
-          uv run python -m py_compile vc_benchmark/*.py tests/*.py
+          uv run python -m py_compile vc_benchmark/*.py implementations/*.py tests/*.py
           uv run pytest -q

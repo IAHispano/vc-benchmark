@@ -120,23 +120,33 @@ class HSVCRunner(VCRunner):
     def setup(self):
         try:
             from hsvc import HSVCPipeline
+            from hsvc.hub import resolve_model_path
         except ModuleNotFoundError as error:
             if error.name != "hsvc":
                 raise
             from backend.architectures.hsvc.pipeline import HSVCPipeline
+            resolve_model_path = None
 
-        embedder = self.cfg.get("embedder", "contentvec")
+        embedder = self.cfg.get("embedder", "auto")
         local_contentvec = os.path.join("models", "embedders", "contentvec")
         if embedder == "contentvec" and os.path.isdir(local_contentvec):
             embedder = local_contentvec
+        rmvpe_path = self.cfg.get("rmvpe_path")
+        if rmvpe_path is None and os.path.isfile("models/predictors/rmvpe.pt"):
+            rmvpe_path = "models/predictors/rmvpe.pt"
+        ref_encoder_path = self.cfg.get("ref_encoder_path")
+        if not ref_encoder_path and self.cfg.get("use_ref_audio"):
+            ref_encoder_path = "v5-ref-encoder"
+        if ref_encoder_path and resolve_model_path is not None and not os.path.isfile(ref_encoder_path):
+            ref_encoder_path = resolve_model_path(ref_encoder_path)
         self.pipe = HSVCPipeline(
-            model_path=self.cfg["model_path"],
+            model_path=self.cfg.get("model_path", "v5"),
             device=self.device,
             embedder_name=embedder,
-            rmvpe_path=self.cfg.get("rmvpe_path", "models/predictors/rmvpe.pt"),
+            rmvpe_path=rmvpe_path,
             index_path=self.cfg.get("index_path"),
             target_sr=self.cfg.get("target_sr"),
-            ref_encoder_path=self.cfg.get("ref_encoder_path"),
+            ref_encoder_path=ref_encoder_path,
         )
 
     def teardown(self):
