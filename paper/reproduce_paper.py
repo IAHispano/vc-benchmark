@@ -1,4 +1,4 @@
-"""One-command reproducibility and integrity verifier for VC_Benchmark_Report.pdf.
+"""One-command reproducibility and integrity verifier for VC_Benchmark_Paper.pdf.
 
 Verifies:
   1. SHA-256 integrity of every archived dataset in paper/data/ against SHA256SUMS.txt.
@@ -133,7 +133,7 @@ def regenerate_all() -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Verify & reproduce vc-benchmark report artifacts.")
+    ap = argparse.ArgumentParser(description="Verify & reproduce vc-benchmark paper artifacts.")
     ap.add_argument("--verify-only", action="store_true", help="Only verify checksums, numbers, and hygiene.")
     ap.add_argument("--regenerate", action="store_true", help="Also regenerate BENCHMARK.md and paper figures.")
     args = ap.parse_args()

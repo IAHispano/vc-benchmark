@@ -7,3 +7,11 @@ build/
 results/
 .pytest_cache/
 results_rigorous/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.log
+paper/*.out
+paper/*.fls
+paper/*.fdb_latexmk
+paper/main.pdf

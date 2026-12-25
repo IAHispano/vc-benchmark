@@ -115,9 +115,9 @@ Or subclass `VCRunner` in `vc_benchmark/runners.py` for direct in-process GPU in
 
 ---
 
-## Technical Report, Listening Tests & Reproducibility
+## Paper, Listening Tests & Reproducibility
 
-- **Benchmark Paper:** [`paper/VC_Benchmark_Report.pdf`](./paper/VC_Benchmark_Report.pdf) (source: [`paper/main.tex`](./paper/main.tex); arXiv bundle: [`paper/arxiv_submission.tar.gz`](./paper/arxiv_submission.tar.gz)) — 4,768 paired evaluations across 16 implementations, 10 paradigms, 9 unseen vocal domains, 5 recording degradations, 3 disjoint targets, 4 pitch-transposition intervals, 5 acoustic forensic probes, and an 18-system cross-lingual ASR evaluation.
+- **Benchmark Paper (5-page PDF):** [`paper/VC_Benchmark_Paper.pdf`](./paper/VC_Benchmark_Paper.pdf) (source: [`paper/main.tex`](./paper/main.tex); arXiv bundle: [`paper/arxiv_submission.tar.gz`](./paper/arxiv_submission.tar.gz)) — 4,768 paired evaluations across 16 implementations, 10 paradigms, 9 unseen vocal domains, 5 recording degradations, 3 disjoint targets, 4 pitch-transposition intervals, 5 acoustic forensic probes, and an 18-system cross-lingual ASR evaluation.
 - **Full Leaderboard:** [`BENCHMARK.md`](./BENCHMARK.md) — auto-generated from Suite 1 (`4,320` paired evaluations, row & source-clip clustered bootstrap 95% CIs, `VC-NoF0` + Holm–Bonferroni significance, 5-probe forensics, isolated speed/VRAM/streaming, and Kendall's τ / Spearman's ρ rank stability).
 - **One-Command Verification:** Run `python paper/reproduce_paper.py --verify-only` (checks `paper/data/SHA256SUMS.txt` and all headline statistics) or `--regenerate` to rebuild `BENCHMARK.md` and all 4 vector paper figures from archived `paper/data/`.
 - **Double-Blind Human Listening Study (`vc-bench-listen`):**

@@ -5,17 +5,17 @@
 \pdfgentounicode=1
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
+\usepackage{mathptmx}
 \usepackage{microtype}
 \usepackage{xurl}
 \emergencystretch=1.5em
 
-% --- Compact Conference Geometry (Interspeech / ICASSP 5-page target) ---
-\usepackage[letterpaper,top=0.40in,bottom=0.41in,left=0.46in,right=0.46in,columnsep=0.18in]{geometry}
+% --- Compact Conference Geometry (Interspeech / ICASSP 5-page target, synced with HSVC compact paper) ---
+\usepackage[letterpaper,top=0.43in,bottom=0.43in,left=0.50in,right=0.50in,columnsep=0.20in]{geometry}
 \usepackage{titlesec}
-\titlespacing*{\section}{0pt}{4.8pt plus 1.2pt minus 1pt}{2.0pt plus 0.6pt}
+\titlespacing*{\section}{0pt}{5.0pt plus 1.2pt minus 1pt}{2.0pt plus 0.6pt}
 \titlespacing*{\subsection}{0pt}{3.5pt plus 1pt minus 0.8pt}{1.3pt plus 0.5pt}
-\titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection}{0.55em}{}
+\titleformat{\section}{\normalfont\normalsize\bfseries}{\thesection.}{0.45em}{}
 \titleformat{\subsection}{\normalfont\small\bfseries}{\thesubsection}{0.45em}{}
 
 % Allow dense float+text sharing so figures/tables never waste float pages
@@ -71,14 +71,21 @@
 
 \twocolumn[{%
   \begin{center}
-    {\large\bfseries \texttt{vc-benchmark}: A Multi-Paradigm, Multi-Condition, and Forensic Benchmark for Speech and Singing Voice Conversion\par}
-    \vspace{3pt}
-    {\small Pascal Aznar \quad\textbar\quad AI Hispano \quad\textbar\quad \href{mailto:blaise@applio.org}{\texttt{blaise@applio.org}}\par}
-    {\footnotesize \textbf{Code, Implementations \& Raw Archives (MIT):} \href{https://github.com/IAHispano/vc-benchmark}{\texttt{https://github.com/IAHispano/vc-benchmark}}\par}
-    \vspace{3pt}
+    {\LARGE\bfseries \texttt{vc-benchmark}: A Multi-Paradigm, Multi-Condition, and Forensic Benchmark for Speech and Singing Voice Conversion\par}
+    \vspace{4pt}
+    {\normalsize Pascal Aznar \quad$\cdot$\quad AI Hispano \quad$\cdot$\quad \href{mailto:blaise@applio.org}{\texttt{blaise@applio.org}}\par}
+    \vspace{2pt}
+    {\footnotesize
+      \textbf{Code \& Archives (MIT):} \href{https://github.com/IAHispano/vc-benchmark}{\texttt{IAHispano/vc-benchmark}} \enspace|\enspace
+      \textbf{Companion HSVC Paper:} \href{https://github.com/IAHispano/HSVC/blob/main/paper/HSVC_Paper.pdf}{\texttt{IAHispano/HSVC}}
+    \par}
   \end{center}
-  \begin{quote}
-    \footnotesize\noindent\textbf{Abstract---}%
+  \vspace{2pt}
+  \noindent\rule{\textwidth}{0.5pt}
+  \vspace{-3pt}
+  \begin{center}{\small\bfseries Abstract}\end{center}
+  \vspace{-4pt}
+  {\footnotesize\noindent
     Voice conversion (VC) and singing voice conversion (SVC) systems are difficult to compare reliably: published evaluations typically test clean English speech alone, reuse the zero-shot conditioning clip as the speaker-verification (SV) reference, omit statistical testing, and overlook deployment failures such as room-reverb collapse, octave folding under transposition, inter-phrase silence leakage, hallucinated voicing on background noise, and cross-utterance loudness drift.
     We introduce \textbf{\texttt{vc-benchmark}}, an open-source, model-agnostic evaluation suite and \textbf{18-implementation registry spanning 10 neural VC paradigms}.
     The harness enforces strictly disjoint conditioning vs.\ enrollment audio, process-isolated GPU/VRAM profiling, paired non-parametric bootstrap 95\% confidence intervals (row-level and source-clip clustered), Holm--Bonferroni Wilcoxon testing with rank-biserial effect sizes, cross-domain rank-stability diagnostics, and a double-blind HTML5 MUSHRA/MOS listening suite across \textbf{4,768 multi-condition paired evaluations} plus an \textbf{18-system cross-lingual ASR evaluation}:
@@ -93,8 +100,10 @@
     (v)~room reverberation degrades every system by 11--29 points; and
     (vi)~cross-utterance loudness varies by 3.2--9.9\,dB LUFS SD in external models.
     We explicitly disclose author affiliation with one evaluated engine (HSVC V5), document blinded harness safeguards, and analyze Pareto trade-offs where distinct paradigms lead on speaker similarity, clean-speech WER, dereverberation, throughput, and transposition fidelity.
-  \end{quote}
-  \vspace{4pt}
+  \par}
+  \vspace{2pt}
+  \noindent\rule{\textwidth}{0.5pt}
+  \vspace{5pt}
 }]
 
 % =============================================================================
@@ -499,8 +508,9 @@ To respect upstream dataset licenses (CC-BY, CC-BY-NC, and academic-research ter
 
 We introduced \texttt{vc-benchmark}, an open, process-isolated, statistically rigorous benchmark spanning 18 implementations across 10 VC/SVC paradigms. Across 4,768 paired evaluations and 5 forensic probes, our study exposes systemic blind spots in clean-speech-only benchmarks---including SV/pitch anti-correlation, universal silence leakage, pink-noise voicing hallucinations, $+12$\,st octave folding, and room-reverb collapse---while documenting concrete multi-axis trade-offs across modern neural VC paradigms.
 
+\newpage
 {\scriptsize
-\setlength{\bibsep}{0pt}
+\setlength{\bibsep}{0.1pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references}
 }
