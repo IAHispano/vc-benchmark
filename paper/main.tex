@@ -171,7 +171,7 @@ Inspired by the factorial rigor of \texttt{pitch-benchmark}~\citep{nieradzik2026
 \begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
   \item \textbf{Suite~1 --- Multi-Corpus $\times$ Condition $\times$ Target (4,320 evals):} All 16 zero-shot/multi-speaker models evaluated over \textbf{9 unseen vocal domains} (2 clips/domain = 18 held-out clips, 103.5\,s): VCTK~\citep{yamagishi2019vctk}, UK/IE OpenSLR~\citep{demirsahin2020openslr_uk}, LatAm Spanish~\citep{guevara2020openslr_es}, EARS anechoic speech, whisper, and shout~\citep{richter2024ears}, GTSinger~\citep{zhang2024gtsinger}, M4Singer~\citep{zhang2022m4singer}, and VocalSet~\citep{wilkins2018vocalset}; \textbf{5 deterministic conditions} (MD5-seeded per clip): \texttt{clean}, \texttt{quiet\_m12db} ($-12$\,dB), \texttt{mic\_bandlimit} (250\,Hz--7.5\,kHz), \texttt{noisy\_snr15} ($+15$\,dB pink noise), and \texttt{reverb\_room} ($\mathrm{RT}_{60}=0.35$\,s); and \textbf{3 diverse targets} (\texttt{exp\_ex01} female expressive~\citep{nguyen2023expresso}, \texttt{vctk\_p232} male speech, \texttt{gt\_EN-Alto-1} alto singer) with \emph{strictly disjoint} even-indexed conditioning prompts ($\le 12$\,s) vs.\ odd-indexed enrollment audio ($\le 15$\,s).
   \item \textbf{Suite~2 --- Pitch-Transposition Stress (448 evals):} 6 F0-controllable systems plus 1 non-F0 control (\texttt{Seed-VC Speech}) across $\{-6, 0, +6, +12\}$\,st on VCTK, GTSinger, M4Singer, and VocalSet targeting \texttt{gt\_EN-Alto-1} and \texttt{vctk\_p232}.
-  \item \textbf{Suite~3 --- Fine-Tuned vs.\ Zero-Shot ASR Showdown (18 systems):} 4 fine-tuned systems (trained on identical 213 VCTK \texttt{p225} clips) and 15 zero-shot systems (disjoint 10\,s \texttt{p225} prompt) on unseen EN (52 clips), cross-lingual 16\,kHz Spanish FLEURS (40 clips), and singing (36 clips), scored with frozen greedy \texttt{wav2vec2} CTC WER~\citep{baevski2020wav2vec2}.
+  \item \textbf{Suite~3 --- Fine-Tuned vs.\ Zero-Shot ASR Showdown (18 systems):} 4 fine-tuned architectures (5 index settings trained on identical 213 VCTK \texttt{p225} clips) and 14 zero-shot entries (disjoint 10\,s \texttt{p225} prompt; 18 distinct models total, with \texttt{HSVC V5} evaluated in both modes) on unseen EN (52 clips), cross-lingual 16\,kHz Spanish FLEURS (40 clips), and singing (36 clips), scored with frozen greedy \texttt{wav2vec2} CTC WER~\citep{baevski2020wav2vec2}. Note that while all 18 Suite~1 source speakers are strictly unseen by every model, Suite~1's 3 target voices belong to \texttt{HSVC V5}'s 597-speaker pretraining pool; Suite~3's \texttt{p225} target is strictly unseen by all zero-shot and fine-tuned systems.
 \end{enumerate}
 
 \subsection{Metrics, 5-Probe Forensics, and Statistics}
@@ -212,7 +212,7 @@ All experiments were executed on one NVIDIA RTX 3060 Ti (8\,GB) and AMD Ryzen 5 
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Suite 1 Overall Results} (16 systems $\times$ 9 unseen domains $\times$ 5 conditions $\times$ 3 disjoint targets = 4,320 paired evaluations; 95\% bootstrap CIs; Holm--Bonferroni Wilcoxon Beats/Loses/Undet.\ across all 120 pairs at $\alpha=0.05$). $^\dagger$Affiliated reference systems. Bold marks column leaders.}
+\caption{\textbf{Suite 1 Overall Results} (16 systems $\times$ 9 unseen domains $\times$ 5 conditions $\times$ 3 disjoint targets = 4,320 paired evaluations; 95\% bootstrap CIs; Holm--Bonferroni Wilcoxon Beats/Loses/Undet.\ across all 120 pairs at $\alpha=0.05$; Cents reports the mean of per-clip median F0 errors). $^\dagger$Affiliated reference systems (Suite~1's 3 targets appear in HSVC V5's 597-speaker pretraining set; see Suite~3 for strictly unseen \texttt{p225}). Bold marks column leaders.}
 \label{tab:suite1}
 \scriptsize
 \setlength{\tabcolsep}{2.4pt}
@@ -259,7 +259,7 @@ LinearVC (16k) & 32.1 $\pm$ 1.6 & 0/15/0 & 0.641 & 0.043 & 656.8 & 5.47 & 0.790 
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{5-Probe Acoustic Forensics and Process-Isolated Compute Profiling} (RTX 3060 Ti, 10\,s probe, 5-round median $\pm$ MAD; HF 8--16\,kHz is matched-band relative to 0.1--4\,kHz on canonical 48\,kHz output; VRAM in MiB). $^\dagger$Affiliated reference systems.}
+\caption{\textbf{5-Probe Acoustic Forensics and Process-Isolated Compute Profiling} (RTX 3060 Ti, 10\,s probe, 5-round median $\pm$ MAD; Params reports full E2E stack including SSL/F0 frontends, with HSVC generator / E2E shown explicitly; HF 8--16\,kHz is matched-band relative to 0.1--4\,kHz on canonical 48\,kHz output; VRAM in MiB). $^\dagger$Affiliated reference systems.}
 \label{tab:forensics}
 \scriptsize
 \setlength{\tabcolsep}{2.5pt}
@@ -268,9 +268,9 @@ LinearVC (16k) & 32.1 $\pm$ 1.6 & 0/15/0 & 0.641 & 0.043 & 656.8 & 5.47 & 0.790 
 \toprule
 \textbf{System} & \textbf{Params} & \textbf{Sil (dB) $\downarrow$} & \textbf{Pause (dB) $\downarrow$} & \textbf{Comb $\downarrow$} & \textbf{HF 8--16k $\uparrow$} & \textbf{Pink V\% $\downarrow$} & \textbf{Click $\Delta$Cr} & \textbf{$\times$RT $\uparrow$} & \textbf{80ms p50/p95} & \textbf{VRAM} \\
 \midrule
-HSVC V5 (48k, Multi-Spk)$^\dagger$ & \textbf{21.8\,M} & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.96 & $-$25.0 & 33.3\% & $-$3.6 & 79.1$\pm$0.2 & \textbf{9.9 / 14.4\,ms} & 1643 \\
+HSVC V5 (48k, Multi-Spk)$^\dagger$ & 21.8/171.8\,M & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.96 & $-$25.0 & 33.3\% & $-$3.6 & 79.1$\pm$0.2 & \textbf{9.9 / 14.4\,ms} & 1643 \\
 \rowdiv
-HSVC V5 One-Shot (48k)$^\dagger$ & 24.4\,M & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.54 & $-$24.7 & 4.5\% & $-$3.0 & 78.4$\pm$0.2 & \textbf{9.9 / 14.3\,ms} & 1654 \\
+HSVC V5 One-Shot (48k)$^\dagger$ & 24.4/174.4\,M & \textbf{$-$240.0} & \textbf{$-$240.0} & 0.54 & $-$24.7 & 4.5\% & $-$3.0 & 78.4$\pm$0.2 & \textbf{9.9 / 14.3\,ms} & 1654 \\
 \rowdiv
 YingMusic-SVC (44.1k) & 400.0\,M & $-$57.5 & $-$56.5 & 1.33 & $-$35.5 & \textbf{0.0\%} & $-$2.0 & 3.4$\pm$0.0 & --- & 2234 \\
 \rowdiv
@@ -288,7 +288,7 @@ Chatterbox S3Gen (24k) & 263.9\,M & $-$53.9 & $-$105.0 & 3.84 & $-$26.4 & 91.0\%
 \rowdiv
 FreeVC-24 (24k) & 356.2\,M & $-$54.1 & $-$53.5 & 1.83 & $-$35.6 & 3.0\% & $-$8.0 & 66.5$\pm$1.1 & --- & 1741 \\
 \rowdiv
-OpenVoice v2 (22k) & 32.8\,M & $-$79.0 & $-$74.6 & 1.17 & $-$25.3 & 92.5\% & $-$1.4 & 109.9$\pm$0.6 & --- & \textbf{429} \\
+OpenVoice v2 (22k) & \textbf{32.8\,M} & $-$79.0 & $-$74.6 & 1.17 & $-$25.3 & 92.5\% & $-$1.4 & 109.9$\pm$0.6 & --- & \textbf{429} \\
 \rowdiv
 vec2wav 2.0 (24k) & 46.5\,M & $-$34.0 & $-$58.9 & 2.06 & $-$27.7 & 75.4\% & $-$4.4 & 28.4$\pm$0.4 & --- & 1785 \\
 \rowdiv
