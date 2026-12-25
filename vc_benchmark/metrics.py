@@ -161,6 +161,8 @@ def pitch_f1_and_cents(
         return {
             "pitch_f1_50c": float("nan"),
             "f0_cents_med": float("nan"),
+            "f0_cents_mean_shifted": float("nan"),
+            "f0_corr_znorm": float("nan"),
             "octave_err_pct": float("nan"),
             "vuv_miss_pct": float("nan"),
         }
@@ -173,25 +175,48 @@ def pitch_f1_and_cents(
     v_est = est > 40.0
     both = v_ref & v_est
     if v_ref.sum() == 0 and v_est.sum() == 0:
-        return {"pitch_f1_50c": 1.0, "f0_cents_med": 0.0, "octave_err_pct": 0.0, "vuv_miss_pct": 0.0}
+        return {
+            "pitch_f1_50c": 1.0,
+            "f0_cents_med": 0.0,
+            "f0_cents_mean_shifted": 0.0,
+            "f0_corr_znorm": float("nan"),
+            "octave_err_pct": 0.0,
+            "vuv_miss_pct": 0.0,
+        }
     vuv_miss_pct = 100.0 * float((v_ref & (~v_est)).sum()) / max(float(v_ref.sum()), 1.0) if v_ref.sum() > 0 else 0.0
     if both.sum() == 0:
         return {
             "pitch_f1_50c": 0.0,
             "f0_cents_med": float("nan"),
+            "f0_cents_mean_shifted": float("nan"),
+            "f0_corr_znorm": float("nan"),
             "octave_err_pct": float("nan"),
             "vuv_miss_pct": float(vuv_miss_pct),
         }
 
-    cents = np.abs(1200.0 * np.log2(est[both] / ref[both]))
+    signed_cents = 1200.0 * np.log2(est[both] / ref[both])
+    cents = np.abs(signed_cents)
     hits = float((cents <= threshold_cents).sum())
     prec = hits / max(float(v_est.sum()), 1.0)
     rec = hits / max(float(v_ref.sum()), 1.0)
     f1 = (2.0 * prec * rec / (prec + rec)) if (prec + rec) > 0.0 else 0.0
     oct_err = 100.0 * float(((cents >= 1100.0) & (cents <= 1300.0)).sum()) / float(both.sum())
+
+    # Register-invariant intonation contour metrics (fair for speech-only VC that shifts mean register)
+    shifted_cents = np.abs(signed_cents - float(np.median(signed_cents)))
+    f0_cents_mean_shifted = float(np.median(shifted_cents))
+    log_ref = np.log2(ref[both])
+    log_est = np.log2(est[both])
+    if len(log_ref) >= 5 and np.std(log_ref) > 1e-6 and np.std(log_est) > 1e-6:
+        f0_corr_znorm = float(np.corrcoef(log_ref, log_est)[0, 1])
+    else:
+        f0_corr_znorm = float("nan")
+
     return {
         "pitch_f1_50c": float(f1),
         "f0_cents_med": float(np.median(cents)),
+        "f0_cents_mean_shifted": f0_cents_mean_shifted,
+        "f0_corr_znorm": f0_corr_znorm,
         "octave_err_pct": float(oct_err),
         "vuv_miss_pct": float(vuv_miss_pct),
     }
@@ -448,7 +473,7 @@ class MetricEvaluator:
         if self.enable_rmvpe:
             out.update(pitch_f1_and_cents(self.extract_f0(clean_src_wav, sr), self.extract_f0(out_wav, sr), pitch_shift_semitones))
         else:
-            out["pitch_f1_50c"] = out["f0_cents_med"] = out["octave_err_pct"] = out["vuv_miss_pct"] = float("nan")
+            out["pitch_f1_50c"] = out["f0_cents_med"] = out["f0_cents_mean_shifted"] = out["f0_corr_znorm"] = out["octave_err_pct"] = out["vuv_miss_pct"] = float("nan")
 
         if self.enable_wavlm_sv and target_ref_wav is not None:
             e_out = self.wavlm_sv_embedding(out_wav, sr=sr)
@@ -475,4 +500,5 @@ class MetricEvaluator:
                 out["wespeaker_target"] = out["wespeaker_source"] = out["wespeaker_shift"] = float("nan")
 
         out["vc_score"] = composite_vc_score(out)
+        out["vc_score_nof0"] = composite_vc_score_nof0(out)
         return out

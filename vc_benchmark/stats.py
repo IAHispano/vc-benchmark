@@ -8,7 +8,44 @@ correction, and cross-domain/metric rank-correlation diagnostics.
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
-from scipy.stats import kendalltau, spearmanr, wilcoxon
+from scipy.stats import kendalltau, rankdata, spearmanr, wilcoxon
+
+
+def rank_biserial_r(diffs: np.ndarray) -> float:
+    """Paired Wilcoxon rank-biserial correlation effect size in [-1, +1]."""
+    arr = np.asarray(diffs, dtype=np.float64)
+    nz = arr[np.isfinite(arr) & (np.abs(arr) > 1e-12)]
+    if len(nz) == 0:
+        return 0.0
+    ranks = rankdata(np.abs(nz))
+    w_pos = float(np.sum(ranks[nz > 0]))
+    w_neg = float(np.sum(ranks[nz < 0]))
+    total = w_pos + w_neg
+    return float((w_pos - w_neg) / total) if total > 0.0 else 0.0
+
+
+def clustered_bootstrap_ci(
+    clusters: Dict[str, List[float]],
+    n_resamples: int = 2000,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> Tuple[float, float, float]:
+    """Non-parametric cluster bootstrap 95% CI resampling independent clusters (e.g., source clips/speakers)."""
+    cluster_means = []
+    for vals in clusters.values():
+        clean = [float(v) for v in vals if v is not None and np.isfinite(float(v))]
+        if clean:
+            cluster_means.append(float(np.mean(clean)))
+    if not cluster_means:
+        return float("nan"), float("nan"), float("nan")
+    arr = np.asarray(cluster_means, dtype=np.float64)
+    mean = float(np.mean(arr))
+    if len(arr) == 1:
+        return mean, mean, mean
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(arr), size=(n_resamples, len(arr)))
+    means = np.mean(arr[idx], axis=1)
+    return mean, float(np.quantile(means, alpha / 2.0)), float(np.quantile(means, 1.0 - alpha / 2.0))
 
 
 def bootstrap_ci(
@@ -117,6 +154,7 @@ def pairwise_matrix(
                 "n_paired": int(len(diff)),
                 "mean_diff": float(np.mean(diff)) if len(diff) > 0 else 0.0,
                 "median_diff": float(np.median(diff)) if len(diff) > 0 else 0.0,
+                "effect_size_rb": rank_biserial_r(diff),
                 "p_raw": p_val,
                 "significant": False,
                 "winner": "tie",

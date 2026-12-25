@@ -36,7 +36,7 @@ from vc_benchmark.report import generate_report
 from vc_benchmark.run import run_benchmark
 from vc_benchmark.runners import CLIRunner
 from vc_benchmark.speed import run_speed_benchmark
-from vc_benchmark.stats import bootstrap_ci, pairwise_matrix, pairwise_significance, rank_correlation
+from vc_benchmark.stats import bootstrap_ci, clustered_bootstrap_ci, pairwise_matrix, pairwise_significance, rank_biserial_r, rank_correlation
 
 
 def test_conditions_deterministic():
@@ -62,6 +62,13 @@ def test_acoustic_metrics():
     pm = pitch_f1_and_cents(f0_ref, f0_est)
     assert pm["pitch_f1_50c"] == 1.0 and pm["f0_cents_med"] < 10.0
     assert pm["octave_err_pct"] == 0.0 and pm["vuv_miss_pct"] == 0.0
+
+    # Test register-invariant intonation contour metrics (octave shift preserves melody)
+    f0_mel = np.array([150.0, 180.0, 210.0, 240.0, 200.0, 170.0], dtype=np.float32)
+    f0_shifted = f0_mel * 2.0  # pure +12 st register shift
+    pm_shift = pitch_f1_and_cents(f0_mel, f0_shifted)
+    assert pm_shift["f0_cents_mean_shifted"] < 1e-3
+    assert pm_shift["f0_corr_znorm"] > 0.999
 
     # Test octave error detection & vuv miss
     f0_oct = np.array([0.0, 440.0, 220.0, 0.0, 440.0], dtype=np.float32)
@@ -102,6 +109,11 @@ def test_stats():
 
     mat = pairwise_matrix(scores, alpha=0.05)
     assert mat["n_tests"] == 3 and all(p["significant"] for p in mat["pairs"])
+    assert all(abs(p["effect_size_rb"]) > 0.9 for p in mat["pairs"])
+    assert abs(rank_biserial_r(np.array([1.0, 2.0, 3.0, 4.0])) - 1.0) < 1e-9
+
+    cm, clo, chi = clustered_bootstrap_ci({"c1": [70.0, 72.0], "c2": [80.0, 82.0], "c3": [90.0, 92.0]}, seed=42)
+    assert clo <= cm <= chi and abs(cm - 81.0) < 1e-6
 
     rc = rank_correlation({"A": 90.0, "B": 80.0, "C": 70.0, "D": 60.0}, {"A": 95.0, "B": 82.0, "C": 68.0, "D": 50.0})
     assert rc["n"] == 4 and abs(rc["kendall_tau"] - 1.0) < 1e-6 and abs(rc["spearman_rho"] - 1.0) < 1e-6

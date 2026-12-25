@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 
 from vc_benchmark.metrics import composite_vc_score_nof0
-from vc_benchmark.stats import bootstrap_ci, pairwise_significance, rank_correlation
+from vc_benchmark.stats import bootstrap_ci, clustered_bootstrap_ci, pairwise_significance, rank_correlation
 
 
 def _fmt_ci(vals: List[Optional[float]], fmt: str = ".1f", mult: float = 1.0) -> str:
@@ -22,6 +22,21 @@ def _fmt_ci(vals: List[Optional[float]], fmt: str = ".1f", mult: float = 1.0) ->
         return "—"
     hw = max(hi - m, m - lo) * mult
     return f"{m * mult:{fmt}} ± {hw:{fmt}}"
+
+
+def _fmt_cluster_ci(rows: List[Dict[str, Any]], key: str = "vc_score", cluster_key: str = "clip_id", fmt: str = ".1f") -> str:
+    clusters: Dict[str, List[float]] = {}
+    for r in rows:
+        v = r.get(key)
+        if v is not None and np.isfinite(float(v)):
+            clusters.setdefault(str(r.get(cluster_key, "")), []).append(float(v))
+    if not clusters:
+        return "—"
+    m, lo, hi = clustered_bootstrap_ci(clusters)
+    if np.isnan(m):
+        return "—"
+    hw = max(hi - m, m - lo)
+    return f"± {hw:{fmt}}"
 
 
 def _fmt_num(val: Optional[float], fmt: str = ".2f", suffix: str = "") -> str:
@@ -67,12 +82,15 @@ def generate_report(results_dir: str, output_md: str) -> str:
         by_model[r["model"]].append(r)
 
     paired_vc: Dict[str, Dict[str, float]] = {m: {} for m in models}
+    paired_nof0: Dict[str, Dict[str, float]] = {m: {} for m in models}
     for r in acc_rows:
         ps = round(float(r.get("pitch_shift", 0.0)), 3)
         item_key = f"{r['clip_id']}|{r['condition']}|{r['target_speaker']}|{ps}"
         vc_val = r.get("vc_score")
         paired_vc[r["model"]][item_key] = float(vc_val) if vc_val is not None else float("nan")
+        paired_nof0[r["model"]][item_key] = float(composite_vc_score_nof0(r))
     sig = pairwise_significance(paired_vc, alpha=0.05, higher_is_better=True)
+    sig_nof0 = pairwise_significance(paired_nof0, alpha=0.05, higher_is_better=True)
 
     def _sort_key(m: str) -> float:
         vals = [
@@ -100,8 +118,8 @@ def generate_report(results_dir: str, output_md: str) -> str:
 
     lines.append("## 1. Overall Leaderboard (All Corpora & Conditions)\n")
     lines.append(
-        "_Confidence intervals are 95% non-parametric bootstrap (`1,000` resamples). "
-        "`Beats / Loses / Undet.` are pairwise two-sided Wilcoxon signed-rank tests with Holm-Bonferroni correction (`α = 0.05`)._\n"
+        "_Confidence intervals are 95% non-parametric bootstrap (`1,000` resamples); `Clip CI` additionally reports source-clip clustered bootstrap half-widths (`2,000` resamples across independent source clips). "
+        "`Beats / Loses / Undet.` and `NoF0 B/L/U` are pairwise two-sided Wilcoxon signed-rank tests with Holm-Bonferroni correction (`α = 0.05`)._\n"
     )
     has_ws = any(r.get("wespeaker_target") is not None and not np.isnan(float(r["wespeaker_target"])) for r in acc_rows)
     has_lufs = any(r.get("lufs_db") is not None and not np.isnan(float(r["lufs_db"])) for r in acc_rows)
@@ -110,12 +128,13 @@ def generate_report(results_dir: str, output_md: str) -> str:
     lufs_hdr = " LUFS SD ↓ |" if has_lufs else ""
     lufs_sep = "---:|" if has_lufs else ""
     lines.append(
-        "| Model | VC Score ↑ | VC-NoF0 ↑ | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | Oct Err% ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |" + ws_hdr + lufs_hdr
+        "| Model | VC Score ↑ | Clip CI | VC-NoF0 ↑ | NoF0 B/L/U | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | Oct Err% ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |" + ws_hdr + lufs_hdr
     )
-    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + ws_sep + lufs_sep)
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + ws_sep + lufs_sep)
     for m in models_ranked:
         rs = by_model[m]
         st = sig.get(m, {"beats": 0, "loses": 0, "undetermined": 0})
+        sn = sig_nof0.get(m, {"beats": 0, "loses": 0, "undetermined": 0})
         ws_cell = f" {_fmt_ci([r.get('wespeaker_target') for r in rs], '.3f')} |" if has_ws else ""
         if has_lufs:
             lufs_vals = [float(r["lufs_db"]) for r in rs if r.get("lufs_db") is not None and np.isfinite(float(r["lufs_db"])) and float(r["lufs_db"]) > -70.0]
@@ -126,7 +145,9 @@ def generate_report(results_dir: str, output_md: str) -> str:
         lines.append(
             f"| **{m}** "
             f"| {_fmt_ci([r['vc_score'] for r in rs], '.1f')} "
+            f"| {_fmt_cluster_ci(rs, 'vc_score', 'clip_id', '.1f')} "
             f"| {_fmt_ci([composite_vc_score_nof0(r) for r in rs], '.1f')} "
+            f"| {sn['beats']}/{sn['loses']}/{sn['undetermined']} "
             f"| {st['beats']} | {st['loses']} | {st['undetermined']} "
             f"| {_fmt_ci([r['contentvec_sim'] for r in rs], '.3f')} "
             f"| {_fmt_ci([r['pitch_f1_50c'] for r in rs], '.3f')} "

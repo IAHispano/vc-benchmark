@@ -11,7 +11,7 @@
 \emergencystretch=1.5em
 
 % --- Compact Conference Geometry (Interspeech / ICASSP 5-page target) ---
-\usepackage[letterpaper,top=0.43in,bottom=0.44in,left=0.47in,right=0.47in,columnsep=0.18in]{geometry}
+\usepackage[letterpaper,top=0.40in,bottom=0.41in,left=0.46in,right=0.46in,columnsep=0.18in]{geometry}
 \usepackage{titlesec}
 \titlespacing*{\section}{0pt}{4.8pt plus 1.2pt minus 1pt}{2.0pt plus 0.6pt}
 \titlespacing*{\subsection}{0pt}{3.5pt plus 1pt minus 0.8pt}{1.3pt plus 0.5pt}
@@ -42,7 +42,7 @@
 
 \newcommand{\rowdiv}{\arrayrulecolor{black!22}\specialrule{0.26pt}{0.35pt}{0.35pt}\arrayrulecolor{black}}
 \newcommand{\rowdivc}[1]{\arrayrulecolor{black!22}\cmidrule{#1}\arrayrulecolor{black}}
-\renewcommand{\arraystretch}{0.85}
+\renewcommand{\arraystretch}{0.83}
 
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[colorlinks=true,linkcolor=hsvcblue,citecolor=hsvcblue,urlcolor=hsvcblue]{hyperref}
@@ -61,9 +61,9 @@
   pdfkeywords={Voice Conversion, Singing Voice Conversion, Evaluation Benchmark, Acoustic Forensics, Reproducibility},
 }
 
-\setlength{\textfloatsep}{4.5pt plus 1.2pt minus 1.2pt}
-\setlength{\dbltextfloatsep}{4.5pt plus 1.2pt minus 1.2pt}
-\setlength{\intextsep}{4.2pt plus 1.2pt minus 1.2pt}
+\setlength{\textfloatsep}{3.8pt plus 1.0pt minus 1.0pt}
+\setlength{\dbltextfloatsep}{3.8pt plus 1.0pt minus 1.0pt}
+\setlength{\intextsep}{3.6pt plus 1.0pt minus 1.0pt}
 \setlength{\abovecaptionskip}{2.0pt}
 \setlength{\belowcaptionskip}{1.0pt}
 
@@ -81,7 +81,7 @@
     \footnotesize\noindent\textbf{Abstract---}%
     Voice conversion (VC) and singing voice conversion (SVC) systems are difficult to compare reliably: published evaluations typically test clean English speech alone, reuse the zero-shot conditioning clip as the speaker-verification (SV) reference, omit statistical testing, and overlook deployment failures such as room-reverb collapse, octave folding under transposition, inter-phrase silence leakage, hallucinated voicing on background noise, and cross-utterance loudness drift.
     We introduce \textbf{\texttt{vc-benchmark}}, an open-source, model-agnostic evaluation suite and \textbf{18-implementation registry spanning 10 neural VC paradigms}.
-    The harness enforces strictly disjoint conditioning vs.\ enrollment audio, process-isolated GPU/VRAM profiling, paired non-parametric bootstrap 95\% confidence intervals, Holm--Bonferroni Wilcoxon testing, and cross-domain rank-stability diagnostics across \textbf{4,768 multi-condition paired evaluations} plus an \textbf{18-system cross-lingual ASR showdown}:
+    The harness enforces strictly disjoint conditioning vs.\ enrollment audio, process-isolated GPU/VRAM profiling, paired non-parametric bootstrap 95\% confidence intervals (row-level and source-clip clustered), Holm--Bonferroni Wilcoxon testing with rank-biserial effect sizes, cross-domain rank-stability diagnostics, and a double-blind HTML5 MUSHRA/MOS listening suite across \textbf{4,768 multi-condition paired evaluations} plus an \textbf{18-system cross-lingual ASR evaluation}:
     (1)~\textbf{Suite~1 (4,320 evals)}: 16 systems $\times$ 9 strictly unseen speech/expressive/singing domains $\times$ 5 deterministic acoustic conditions $\times$ 3 disjoint targets plus a \textbf{5-probe acoustic forensic battery};
     (2)~\textbf{Suite~2 (448 evals)}: pitch-transposition stress across $\{-6, 0, +6, +12\}$ semitones; and
     (3)~\textbf{Suite~3 (18 systems)}: matched fine-tuned vs.\ zero-shot English/Spanish ASR evaluation on VCTK \texttt{p225}.
@@ -171,7 +171,7 @@ Inspired by the factorial rigor of \texttt{pitch-benchmark}~\citep{nieradzik2026
 \begin{enumerate}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
   \item \textbf{Suite~1 --- Multi-Corpus $\times$ Condition $\times$ Target (4,320 evals):} All 16 zero-shot/multi-speaker models evaluated over \textbf{9 unseen vocal domains} (2 clips/domain = 18 held-out clips, 103.5\,s): VCTK~\citep{yamagishi2019vctk}, UK/IE OpenSLR~\citep{demirsahin2020openslr_uk}, LatAm Spanish~\citep{guevara2020openslr_es}, EARS anechoic speech, whisper, and shout~\citep{richter2024ears}, GTSinger~\citep{zhang2024gtsinger}, M4Singer~\citep{zhang2022m4singer}, and VocalSet~\citep{wilkins2018vocalset}; \textbf{5 deterministic conditions} (MD5-seeded per clip): \texttt{clean}, \texttt{quiet\_m12db} ($-12$\,dB), \texttt{mic\_bandlimit} (250\,Hz--7.5\,kHz), \texttt{noisy\_snr15} ($+15$\,dB pink noise), and \texttt{reverb\_room} ($\mathrm{RT}_{60}=0.35$\,s); and \textbf{3 diverse targets} (\texttt{exp\_ex01} female expressive~\citep{nguyen2023expresso}, \texttt{vctk\_p232} male speech, \texttt{gt\_EN-Alto-1} alto singer) with \emph{strictly disjoint} even-indexed conditioning prompts ($\le 12$\,s) vs.\ odd-indexed enrollment audio ($\le 15$\,s).
   \item \textbf{Suite~2 --- Pitch-Transposition Stress (448 evals):} 6 F0-controllable systems plus 1 non-F0 control (\texttt{Seed-VC Speech}) across $\{-6, 0, +6, +12\}$\,st on VCTK, GTSinger, M4Singer, and VocalSet targeting \texttt{gt\_EN-Alto-1} and \texttt{vctk\_p232}.
-  \item \textbf{Suite~3 --- Fine-Tuned vs.\ Zero-Shot ASR Showdown (18 registered models + 1 internal ablation):} 4 fine-tuned systems (6 rows across index rates, trained on identical 213 VCTK \texttt{p225} clips, including internal \texttt{HSVC v4.1} ablation) and 15 zero-shot configurations (disjoint 10\,s \texttt{p225} prompt) evaluated on unseen EN (52 clips), cross-lingual 16\,kHz Spanish FLEURS (40 clips), and singing (36 clips; 2,304+ utterances total), scored with frozen greedy \texttt{wav2vec2} CTC WER~\citep{baevski2020wav2vec2}. Note that while all 18 Suite~1 source speakers are strictly unseen by every model, Suite~1's 3 target voices belong to \texttt{HSVC V5}'s 597-speaker pretraining pool; Suite~3's \texttt{p225} target is strictly unseen by all zero-shot and fine-tuned systems.
+  \item \textbf{Suite~3 --- Fine-Tuned vs.\ Zero-Shot ASR Evaluation (18 registered models + 1 internal ablation):} 4 fine-tuned systems (6 rows across index rates, trained on identical 213 VCTK \texttt{p225} clips, including internal \texttt{HSVC v4.1} ablation) and 15 zero-shot configurations (disjoint 10\,s \texttt{p225} prompt) evaluated on unseen EN (52 clips), cross-lingual 16\,kHz Spanish FLEURS (40 clips), and singing (36 clips; 2,304+ utterances total), scored with frozen greedy \texttt{wav2vec2} CTC WER~\citep{baevski2020wav2vec2}. Note that while all 18 Suite~1 source speakers are strictly unseen by every model, Suite~1's 3 target voices belong to \texttt{HSVC V5}'s 597-speaker pretraining pool; Suite~3's \texttt{p225} target is strictly unseen by all zero-shot and fine-tuned systems.
 \end{enumerate}
 
 \subsection{Metrics, 5-Probe Forensics, and Statistics}
@@ -184,7 +184,7 @@ Five deterministic forensic probes complement corpus testing:
 (3)~\emph{Log Sweep} (3\,s, 80--16,000\,Hz $\rightarrow$ 200\,Hz comb prominence dB and matched-band 8--16\,kHz vs.\ 0.1--4\,kHz retention);
 (4)~\emph{Pink Noise} (2\,s at $-20$\,dBFS $\rightarrow$ spurious voiced-frame \%); and
 (5)~\emph{Click Train} (4 Gaussian impulses $\rightarrow$ crest-factor shift $\Delta$Crest dB).
-All rankings report seeded non-parametric bootstrap 95\% CIs (1,000 resamples, \texttt{seed=42}), pairwise two-sided Wilcoxon tests with Holm--Bonferroni correction ($\alpha=0.05$)~\citep{holm1979bonferroni}, and Kendall's $\tau$ / Spearman's $\rho$ rank-stability diagnostics.
+All rankings report seeded non-parametric bootstrap 95\% CIs (1,000 resamples, \texttt{seed=42}; alongside source-clip clustered bootstrap CIs in \texttt{BENCHMARK.md}), pairwise two-sided Wilcoxon tests with Holm--Bonferroni correction ($\alpha=0.05$)~\citep{holm1979bonferroni} and rank-biserial effect sizes $r_{\mathrm{rb}}$, and Kendall's $\tau$ / Spearman's $\rho$ rank-stability diagnostics. The harness also ships register-invariant intonation contour metrics (\texttt{f0\_cents\_mean\_shifted}, \texttt{f0\_corr\_znorm}) and a double-blind HTML5 MUSHRA/MOS listening suite (\texttt{vc-bench-listen} / \texttt{vc-bench-listen-analyze}) with 3.5\,kHz anchor synthesis, hidden-reference screening, and Krippendorff's $\alpha$.
 
 \subsection{Conflict-of-Interest Disclosure and Blinded Harness Rules}
 \label{sec:coi}
@@ -306,20 +306,20 @@ LinearVC (16k) & 332.0\,M & $-$69.5 & $-$78.0 & 1.46 & $-$98.9 & 0.5\% & $-$1.5 
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.98\textwidth,height=1.66in,keepaspectratio]{figures/fig_robustness_domains.pdf}
+  \includegraphics[width=0.98\textwidth,height=1.55in,keepaspectratio]{figures/fig_robustness_domains.pdf}
   \caption{\textbf{Suite 1 Multi-Condition and 9-Corpus Domain Heatmaps (4,320 evaluations).} (a) Composite VC Score across clean and 4 deterministic degradations; room reverberation is the universal hardest bottleneck. (b) Clean breakdown across all 9 unseen domains; whisper and VocalSet expose severe fragility across speech-only, VAE, and codec models.}
   \label{fig:robustness}
 \end{figure*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.98\textwidth,height=1.66in,keepaspectratio]{figures/fig_significance_and_pareto.pdf}
+  \includegraphics[width=0.98\textwidth,height=1.55in,keepaspectratio]{figures/fig_significance_and_pareto.pdf}
   \caption{\textbf{Statistical Significance and Speed--Quality Frontier (Suite 1).} (a) Pairwise Holm--Bonferroni Wilcoxon significance matrix ($\alpha=0.05$; `W'=row beats column, `L'=loses, `.'=undetermined). (b) Offline throughput on RTX 3060 Ti (log scale) vs.\ overall VC Score across all 16 systems.}
   \label{fig:sig-pareto}
 \end{figure*}
 
 \textbf{1. Speaker Similarity Is Orthogonal to Content and Anti-Correlated with Source Pitch.}
-\Cref{tab:rankstab} shows that independent speaker verifiers (\texttt{WavLM-SV} and \texttt{WeSpeaker}) agree strongly across 4,320 conversions ($\rho=+0.912$, $p=8.8\times 10^{-7}$). However, ranking models by speaker similarity has \emph{zero} correlation with phonetic fidelity ($\tau=+0.033$ WavLM-SV, $\tau=0.000$ WeSpeaker) and a \emph{negative} correlation with raw source-pitch accuracy ($\tau=-0.250$ WavLM-SV, $\tau=-0.350$ WeSpeaker): non-F0 speech models (\texttt{Seed-VC Speech}, \texttt{MeanVC~2}, \texttt{Chatterbox}) adapt mean pitch toward the target speaker's natural register, raising SV ($0.84$--$0.87$) while scoring $0.035$--$0.050$ on un-transposed source F1@50\,c. Crucially, under our pitch-agnostic \textbf{VC-NoF0} re-weighting (\Cref{tab:suite1}), \texttt{Seed-VC Speech} jumps from \#8 ($48.2$) to \#4 overall ($63.1$; \#2 on speech at $66.6$) and \texttt{Chatterbox S3Gen} jumps from \#9 ($47.9$) to \#6 ($62.2$; tied \#3 on speech at $65.9$), confirming that speech-only and F0-preserving paradigms require separate pitch interpretation.
+\Cref{tab:rankstab} shows that independent speaker verifiers (\texttt{WavLM-SV} and \texttt{WeSpeaker}) agree strongly across 4,320 conversions ($\rho=+0.912$, $p=8.8\times 10^{-7}$). However, ranking models by speaker similarity has \emph{zero} correlation with phonetic fidelity ($\tau=+0.033$ WavLM-SV, $\tau=0.000$ WeSpeaker) and a \emph{negative} correlation with raw source-pitch accuracy ($\tau=-0.250$ WavLM-SV, $\tau=-0.350$ WeSpeaker): non-F0 speech models (\texttt{Seed-VC Speech}, \texttt{MeanVC~2}, \texttt{Chatterbox}) adapt mean pitch toward the target speaker's natural register, raising SV ($0.84$--$0.87$) while scoring $0.035$--$0.050$ on un-transposed source F1@50\,c. Crucially, under our pitch-agnostic \textbf{VC-NoF0} re-weighting (\Cref{tab:suite1}), \texttt{Seed-VC Speech} jumps from \#8 ($48.2$) to \#4 overall ($63.1$, \texttt{10/0/5} Holm--Bonferroni) and \texttt{Chatterbox S3Gen} jumps from \#9 ($47.9$) to \#6 ($62.2$, \texttt{10/1/4}); across overall \texttt{VC-NoF0}, \texttt{HSVC V5} (\texttt{13/0/2}), \texttt{YingMusic-SVC} (\texttt{11/0/4}), and \texttt{Seed-VC Speech} (\texttt{10/0/5}) incur zero pairwise losses (and on standard speech corpora \texttt{vctk/uk/es/ears\_speech}, \texttt{HSVC V5} $66.3$, \texttt{Chatterbox} $65.8$, \texttt{FACodec v2} $65.6$, and \texttt{Seed-VC Speech} $65.3$ tie statistically), confirming that speech-only and F0-preserving paradigms require separate pitch interpretation.
 
 \begin{table}[t]
 \centering
@@ -365,14 +365,14 @@ Cross-utterance ITU-R BS.1770-4 loudness standard deviation spans 3.19--9.89\,dB
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.98\textwidth,height=1.46in,keepaspectratio]{figures/fig_forensics_battery.pdf}
+  \includegraphics[width=0.98\textwidth,height=1.37in,keepaspectratio]{figures/fig_forensics_battery.pdf}
   \caption{\textbf{Acoustic Forensics and Loudness Spread (Suite 1).} (a) Pure silence vs.\ inter-phrase pause suppression ($-$dBFS, higher = quieter). (b) Spurious voicing rate on pure pink noise. (c) Cross-utterance ITU-R BS.1770-4 loudness SD across 270 paired conversions/model.}
   \label{fig:forensics}
 \end{figure*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.95\textwidth,height=1.44in,keepaspectratio]{figures/fig_pitch_transposition.pdf}
+  \includegraphics[width=0.95\textwidth,height=1.35in,keepaspectratio]{figures/fig_pitch_transposition.pdf}
   \caption{\textbf{Suite 2 Pitch-Transposition Stress Test (448 evaluations).} (a) Pitch F1@50\,c with 95\% bootstrap CIs across $[-6, +12]$\,st. (b) Octave-folding error rate (\%) illustrating severe $+12$\,st collapse across external F0-conditioned paradigms.}
   \label{fig:pitch}
 \end{figure*}
@@ -410,7 +410,7 @@ Seed-VC Speech (Non-F0 Ctrl) & 47.8 $\pm$ 2.9 & 0/6/0 & 0.018 & 11.9 & 0.025 & 8
 
 \begin{table*}[t]
 \centering
-\caption{\textbf{Suite 3 Matched VCTK \texttt{p225} Cross-Lingual ASR Showdown} (18 registered models + internal \texttt{HSVC v4.1} ablation; EN 52 / ES 40 / Sing 36; greedy wav2vec2 CTC WER and dual SV vs.\ 20-clip held-out centroid; 200\,Hz Comb measured on the 2\,s vocal probe vs.\ Table~\ref{tab:forensics}'s 3\,s log sweep). $^\dagger$Affiliated systems.}
+\caption{\textbf{Suite 3 Matched VCTK \texttt{p225} Cross-Lingual ASR Evaluation} (18 registered models + internal \texttt{HSVC v4.1} ablation; EN 52 / ES 40 / Sing 36; greedy wav2vec2 CTC WER and dual SV vs.\ 20-clip held-out centroid; 200\,Hz Comb measured on the 2\,s vocal probe vs.\ Table~\ref{tab:forensics}'s 3\,s log sweep). $^\dagger$Affiliated systems.}
 \label{tab:suite3}
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
@@ -479,13 +479,13 @@ No single paradigm dominates every axis, underscoring why multi-axis evaluation 
 \end{itemize}
 
 % =============================================================================
-\section{Limitations, Ethics, and Data Licensing}
+\section{Threats to Validity, Ethics, and Data Licensing}
 \label{sec:ethics}
 
-\textbf{Limitations.}
-First, automated proxies (ContentVec, RMVPE, WavLM-SV, WeSpeaker, wav2vec2 CTC) cannot fully replace blinded human listening tests (MOS/SMOS/CMOS), particularly for subtle timbre naturalness and breathiness; we release deterministic WAV renders and an offline HTML diagnostic reporter to facilitate paired listening studies.
-Second, the composite VC Score (35/25/15/25) reflects one balanced speech+singing operating point; while \textbf{VC-NoF0} removes source-pitch penalties for speech-only engines, adding mean-shifted/z-normalized F0 contour correlation to evaluate intonation preservation independently of speaker register remains valuable future work.
-Third, Suite~1 evaluates 18 source clips across 9 domains (103.5\,s) and 3 targets (4,320 total conversions); expanding per-domain speaker breadth and adding tonal African and Southeast Asian languages remain important next steps.
+\textbf{Threats to Validity.}
+(1)~\emph{Construct validity:} Automated proxies (ContentVec, RMVPE, WavLM-SV, WeSpeaker, wav2vec2 CTC) cannot replace blinded human listening tests (MOS/SMOS/MUSHRA) for subtle breathiness or timbre naturalness; we ship \texttt{vc-bench-listen} (double-blind HTML5 MUSHRA/MOS with 3.5\,kHz anchor, hidden-reference screening, and Krippendorff's $\alpha$) alongside deterministic renders. Likewise, composite VC Score reflects one speech+singing operating point; we pair it with pitch-agnostic \textbf{VC-NoF0} and register-invariant intonation metrics (\texttt{f0\_cents\_mean\_shifted}, \texttt{f0\_corr\_znorm}) in the codebase.
+(2)~\emph{Internal validity:} Suite~1's 270 rows per system share 18 source clips across 5 conditions $\times$ 3 targets; resampling independent source clips widens 95\% CIs from $\pm 1.5$--$2.5$ (row-level) to $\pm 3.8$--$6.3$ (clip-clustered, reported in \texttt{BENCHMARK.md}). Moreover, Suite~1's 3 targets belong to \texttt{HSVC V5}'s pretraining pool, whereas Suite~3 tests strictly unseen \texttt{p225}.
+(3)~\emph{External validity:} Suite~1 spans 9 corpora (18 clips, 103.5\,s) and 3 targets; expanding per-domain speaker breadth and adding tonal African and Southeast Asian languages remain key next steps.
 
 \textbf{Ethics and Misuse.}
 Voice conversion and zero-shot voice cloning pose non-consensual impersonation, fraud, and privacy risks. \texttt{vc-benchmark} is strictly an evaluation harness: it distributes neither pretrained synthesis weights nor biometric voice datasets. We urge practitioners deploying any benchmarked engine to obtain explicit speaker consent, disclose synthetic provenance, and integrate audio watermarking where appropriate.
@@ -500,7 +500,7 @@ To respect upstream dataset licenses (CC-BY, CC-BY-NC, and academic-research ter
 We introduced \texttt{vc-benchmark}, an open, process-isolated, statistically rigorous benchmark spanning 18 implementations across 10 VC/SVC paradigms. Across 4,768 paired evaluations and 5 forensic probes, our study exposes systemic blind spots in clean-speech-only benchmarks---including SV/pitch anti-correlation, universal silence leakage, pink-noise voicing hallucinations, $+12$\,st octave folding, and room-reverb collapse---while documenting concrete multi-axis trade-offs across modern neural VC paradigms.
 
 {\scriptsize
-\setlength{\bibsep}{0.1pt plus 0.1pt}
+\setlength{\bibsep}{0pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references}
 }

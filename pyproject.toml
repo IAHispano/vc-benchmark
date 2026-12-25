@@ -41,6 +41,8 @@ vc-bench-eval = "vc_benchmark.pipeline:main"
 vc-bench-run = "vc_benchmark.run:main"
 vc-bench-speed = "vc_benchmark.speed:main"
 vc-bench-report = "vc_benchmark.report:main"
+vc-bench-listen = "vc_benchmark.listening_test:main_build"
+vc-bench-listen-analyze = "vc_benchmark.listening_test:main_analyze"
 
 [tool.hatch.build.targets.wheel]
 packages = ["vc_benchmark", "implementations"]

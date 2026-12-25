@@ -27,11 +27,12 @@ Every source clip is evaluated deterministically across **5 recording conditions
 
 ### 3. Metrics & Statistical Rigor
 - **Phonetic Preservation (`CV Phonetic ↑`)**: Active-frame masked ContentVec cosine similarity against the clean source (plus optional greedy wav2vec 2.0 / Whisper ASR WER/CER).
-- **Pitch Accuracy (`Pitch F1@50c ↑`, `F0 Cents ↓`, `Octave Err% ↓`, `V/UV Miss% ↓`)**: Frame-level F1 within 50 cents, median absolute cents error, octave-jump error rate, and voiced dropout rate on mutually voiced 10 ms frames.
+- **Pitch Accuracy (`Pitch F1@50c ↑`, `F0 Cents ↓`, `Mean-Shifted Cents ↓`, `Z-Norm F0 r ↑`, `Octave Err% ↓`, `V/UV Miss% ↓`)**: Frame-level F1 within 50 cents, raw and register-invariant mean-shifted median cents error, z-normalized log-F0 intonation contour Pearson correlation (`f0_corr_znorm`), octave-jump error rate, and voiced dropout rate on mutually voiced 10 ms frames.
 - **Dynamics & Loudness Stability (`RMS Corr ↑`, `LUFS SD ↓`)**: 10 ms Log-RMS Pearson correlation and ITU-R BS.1770-4 integrated loudness spread across utterances.
 - **Dual Independent Speaker Verification (`WavLM-SV ↑`, `WeSpeaker ↑`, `SV Shift ↑`)**: Pretrained 7,000-speaker `microsoft/wavlm-base-plus-sv` and `WeSpeaker ResNet34-LM` cosine similarity to strictly disjoint target enrollment audio vs. source audio (`SV Shift = SV_target − SV_source`).
 - **Composite VC Score (`0–100 ↑`) & Pitch-Agnostic `VC-NoF0` (`0–100 ↑`)**: Weighted summary (`35%` Phonetics, `25%` Pitch F1@50c, `15%` Dynamics, `25%` Speaker Conversion), paired with `VC-NoF0` (re-normalizing `35/15/25` ContentVec/RMS/WavLM-SV without raw source-F0 penalties) so speech-only and singing-capable paradigms are evaluated fairly side-by-side.
-- **Confidence Intervals, Significance & Rank Stability**: Seeded non-parametric **bootstrap 95% CIs** (`1,000` resamples), pairwise two-sided **Wilcoxon signed-rank tests with Holm-Bonferroni correction** (`α = 0.05`) reporting **`Beats ↑ / Loses ↓ / Undet.`**, and **Kendall's τ / Spearman's ρ** cross-domain and clean-vs-degraded rank-stability diagnostics.
+- **Confidence Intervals, Effect Sizes, Significance & Rank Stability**: Seeded non-parametric **bootstrap 95% CIs** (`1,000` resamples) alongside **source-clip clustered bootstrap CIs** (`clustered_bootstrap_ci`), pairwise two-sided **Wilcoxon signed-rank tests with Holm-Bonferroni correction** (`α = 0.05`) and **rank-biserial effect sizes ($r_{\mathrm{rb}}$)** reporting **`Beats ↑ / Loses ↓ / Undet.`** (for both `VC Score` and `VC-NoF0`), and **Kendall's τ / Spearman's ρ** cross-domain rank-stability diagnostics.
+- **Double-Blind HTML5 MUSHRA / MOS & SMOS Listening Suite (`vc-bench-listen`, `vc-bench-listen-analyze`)**: Generates zero-server, double-blind listening study packages with opaque randomized candidate codes (`A..H`), separate private `blinding_key.json`, ITU-R BS.1534 hidden reference + zero-phase 3.5 kHz low-pass anchor, LUFS loudness equalization, and mandatory full-playback gating, paired with a statistical analyzer computing hidden-reference rater screening, **Krippendorff's α** inter-rater reliability, 95% bootstrap & trial-clustered CIs, rank-biserial effect sizes, and Holm–Bonferroni Wilcoxon significance.
 - **Process-Isolated Speed & Latency (`speed.py`, `scripts/run_isolated_suite.py`)**: Per-model isolated subprocess execution, 5-round median ± MAD offline `×RT`, live `80 ms` streaming chunk latency (`p50 / p95 / max ms`), peak GPU VRAM, and model footprint (`Params` / `FP16 MB`).
 
 ---
@@ -114,10 +115,17 @@ Or subclass `VCRunner` in `vc_benchmark/runners.py` for direct in-process GPU in
 
 ---
 
-## Technical Report & Leaderboard
+## Technical Report, Listening Tests & Reproducibility
 
-- **Benchmark Paper:** [`paper/VC_Benchmark_Report.pdf`](./paper/VC_Benchmark_Report.pdf) (source: [`paper/main.tex`](./paper/main.tex)) — 4,768 paired evaluations across 16 implementations, 10 paradigms, 9 unseen vocal domains, 5 recording degradations, 3 disjoint targets, 4 pitch-transposition intervals, 5 acoustic forensic probes, and an 18-system cross-lingual ASR showdown.
-- **Full Leaderboard:** [`BENCHMARK.md`](./BENCHMARK.md) — auto-generated from Suite 1 (`4,320` paired evaluations, bootstrap 95% CIs, Holm–Bonferroni significance, 5-probe forensics, isolated speed/VRAM/streaming, and Kendall's τ / Spearman's ρ rank stability).
+- **Benchmark Paper:** [`paper/VC_Benchmark_Report.pdf`](./paper/VC_Benchmark_Report.pdf) (source: [`paper/main.tex`](./paper/main.tex); arXiv bundle: [`paper/arxiv_submission.tar.gz`](./paper/arxiv_submission.tar.gz)) — 4,768 paired evaluations across 16 implementations, 10 paradigms, 9 unseen vocal domains, 5 recording degradations, 3 disjoint targets, 4 pitch-transposition intervals, 5 acoustic forensic probes, and an 18-system cross-lingual ASR evaluation.
+- **Full Leaderboard:** [`BENCHMARK.md`](./BENCHMARK.md) — auto-generated from Suite 1 (`4,320` paired evaluations, row & source-clip clustered bootstrap 95% CIs, `VC-NoF0` + Holm–Bonferroni significance, 5-probe forensics, isolated speed/VRAM/streaming, and Kendall's τ / Spearman's ρ rank stability).
+- **One-Command Verification:** Run `python paper/reproduce_paper.py --verify-only` (checks `paper/data/SHA256SUMS.txt` and all headline statistics) or `--regenerate` to rebuild `BENCHMARK.md` and all 4 vector paper figures from archived `paper/data/`.
+- **Double-Blind Human Listening Study (`vc-bench-listen`):**
+  ```bash
+  vc-bench-listen --manifest trials.json --out-dir study_mushra --mode mushra --seed 42
+  vc-bench-listen-analyze --key study_mushra/blinding_key.json --ratings rater_*.json --out-md listening_results.md
+  ```
+- **Citation:** Machine-readable metadata is provided in [`CITATION.cff`](./CITATION.cff).
 - **Process-Isolated Runner:** [`scripts/run_isolated_suite.py`](./scripts/run_isolated_suite.py) executes every implementation in its own clean subprocess to prevent dependency or VRAM contamination.
 
 ## Diagnostic audio bank and HTML reports

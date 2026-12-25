@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+title: "vc-benchmark: A Multi-Paradigm, Multi-Condition, and Forensic Benchmark for Speech and Singing Voice Conversion"
+message: "If you use vc-benchmark, its 18-implementation registry, or the benchmark report in your research, please cite it using these metadata."
+type: software
+authors:
+  - family-names: "Aznar"
+    given-names: "Pascal"
+    affiliation: "AI Hispano"
+    email: "blaise@applio.org"
+repository-code: "https://github.com/IAHispano/vc-benchmark"
+url: "https://github.com/IAHispano/vc-benchmark"
+license: MIT
+version: "0.1.0"
+date-released: "2026-12-25"
+keywords:
+  - voice-conversion
+  - singing-voice-conversion
+  - evaluation-benchmark
+  - acoustic-forensics
+  - reproducibility
+  - mushra
+preferred-citation:
+  type: report
+  title: "vc-benchmark: A Multi-Paradigm, Multi-Condition, and Forensic Benchmark for Speech and Singing Voice Conversion"
+  authors:
+    - family-names: "Aznar"
+      given-names: "Pascal"
+      affiliation: "AI Hispano"
+  year: 2026
+  institution:
+    name: "AI Hispano"
+  url: "https://github.com/IAHispano/vc-benchmark"
