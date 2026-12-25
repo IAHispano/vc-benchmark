@@ -1,6 +1,7 @@
 """Generate a publication-grade BENCHMARK.md leaderboard with bootstrap 95% CIs and Holm-Bonferroni significance."""
 
 import argparse
+import gzip
 import json
 import os
 from datetime import datetime, timezone
@@ -8,6 +9,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
+from vc_benchmark.metrics import composite_vc_score_nof0
 from vc_benchmark.stats import bootstrap_ci, pairwise_significance, rank_correlation
 
 
@@ -31,6 +33,14 @@ def _fmt_num(val: Optional[float], fmt: str = ".2f", suffix: str = "") -> str:
 def _load_jsonl(path: str) -> List[Dict[str, Any]]:
     rows = []
     if not os.path.exists(path):
+        gz_path = path + ".gz"
+        if not os.path.exists(gz_path):
+            return rows
+        with gzip.open(gz_path, "rt", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
         return rows
     with open(path, encoding="utf-8") as f:
         for line in f:
@@ -100,9 +110,9 @@ def generate_report(results_dir: str, output_md: str) -> str:
     lufs_hdr = " LUFS SD ↓ |" if has_lufs else ""
     lufs_sep = "---:|" if has_lufs else ""
     lines.append(
-        "| Model | VC Score ↑ | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | Oct Err% ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |" + ws_hdr + lufs_hdr
+        "| Model | VC Score ↑ | VC-NoF0 ↑ | Beats ↑ | Loses ↓ | Undet. | CV Phonetic ↑ | Pitch F1@50c ↑ | F0 Cents ↓ | Oct Err% ↓ | RMS Corr ↑ | SV Target ↑ | SV Shift ↑ |" + ws_hdr + lufs_hdr
     )
-    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + ws_sep + lufs_sep)
+    lines.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|" + ws_sep + lufs_sep)
     for m in models_ranked:
         rs = by_model[m]
         st = sig.get(m, {"beats": 0, "loses": 0, "undetermined": 0})
@@ -116,6 +126,7 @@ def generate_report(results_dir: str, output_md: str) -> str:
         lines.append(
             f"| **{m}** "
             f"| {_fmt_ci([r['vc_score'] for r in rs], '.1f')} "
+            f"| {_fmt_ci([composite_vc_score_nof0(r) for r in rs], '.1f')} "
             f"| {st['beats']} | {st['loses']} | {st['undetermined']} "
             f"| {_fmt_ci([r['contentvec_sim'] for r in rs], '.3f')} "
             f"| {_fmt_ci([r['pitch_f1_50c'] for r in rs], '.3f')} "
@@ -205,8 +216,9 @@ def generate_report(results_dir: str, output_md: str) -> str:
             ("Clean vs. Degraded (VC Score)", _mean_by(lambda r: r["condition"] == "clean"), _mean_by(lambda r: r["condition"] != "clean")),
             ("Speech vs. Singing (VC Score)", _mean_by(lambda r: any(k in r["corpus"] for k in ("vctk", "spanish", "uk", "ears_speech"))), _mean_by(lambda r: any(k in r["corpus"] for k in ("gtsinger", "m4singer", "vocalset", "sing")))),
             ("Speech vs. Whisper/Shout (VC Score)", _mean_by(lambda r: any(k in r["corpus"] for k in ("vctk", "spanish", "uk", "ears_speech"))), _mean_by(lambda r: any(k in r["corpus"] for k in ("whisper", "shout")))),
-            ("ContentVec vs. Speaker SV", _mean_by(lambda r: True, "contentvec_sim"), _mean_by(lambda r: True, "sv_target")),
-            ("Pitch F1 vs. Speaker SV", _mean_by(lambda r: True, "pitch_f1_50c"), _mean_by(lambda r: True, "sv_target")),
+            ("WavLM-SV vs. WeSpeaker", _mean_by(lambda r: True, "sv_target"), _mean_by(lambda r: True, "wespeaker_target")),
+            ("ContentVec vs. WavLM-SV", _mean_by(lambda r: True, "contentvec_sim"), _mean_by(lambda r: True, "sv_target")),
+            ("Pitch F1 vs. WavLM-SV", _mean_by(lambda r: True, "pitch_f1_50c"), _mean_by(lambda r: True, "sv_target")),
         ]
         valid_pairs = []
         for label, a, b in rank_pairs:

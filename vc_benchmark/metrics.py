@@ -221,6 +221,27 @@ def composite_vc_score(row: Dict[str, float]) -> float:
     return 100.0 * float(sum(p * w for p, w in zip(parts, weights)) / sum(weights))
 
 
+def composite_vc_score_nof0(row: Dict[str, float]) -> float:
+    """Pitch-agnostic speech-VC composite re-normalizing ContentVec (35), RMS (15), and WavLM-SV (25)."""
+    cv = row.get("contentvec_sim", float("nan"))
+    rc = row.get("rms_corr", float("nan"))
+    sv_t = row.get("sv_target", float("nan"))
+
+    parts, weights = [], []
+    if cv is not None and not np.isnan(cv):
+        parts.append(float(np.clip((cv - 0.65) / 0.35, 0.0, 1.0)))
+        weights.append(0.35)
+    if rc is not None and not np.isnan(rc):
+        parts.append(float(np.clip((rc - 0.50) / 0.50, 0.0, 1.0)))
+        weights.append(0.15)
+    if sv_t is not None and not np.isnan(sv_t):
+        parts.append(float(np.clip((sv_t - 0.55) / 0.40, 0.0, 1.0)))
+        weights.append(0.25)
+    if not weights:
+        return float("nan")
+    return 100.0 * float(sum(p * w for p, w in zip(parts, weights)) / sum(weights))
+
+
 class MetricEvaluator:
     """Lazy-loading evaluator for ContentVec (local or HF), RMVPE/FCPE F0, and pretrained WavLM-SV."""
 

@@ -143,6 +143,10 @@ def test_pipeline_synthetic_showdown_and_resume(tmp_path: Path):
 
 
 def test_pipeline_diagnostics_auto_routing(tmp_path: Path):
+    import pytest
+
+    pytest.importorskip("parselmouth")
+    pytest.importorskip("matplotlib")
     res_dir = tmp_path / "diag"
     cfg = Path(__file__).resolve().parent.parent / "configs/diagnostics_smoke.json"
     pipeline_main(

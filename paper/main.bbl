@@ -55,13 +55,13 @@ Herman Kamper, Benjamin van Niekerk, Julian Za{\"i}di, and Marc-Andr{\'e}
   through the lens of voice conversion.
 \newblock In \emph{INTERSPEECH}, 2025.
 
-\bibitem[Guo et~al.(2025)Guo, Li, Li, Du, Wang, Wang, Chen, and
+\bibitem[Guo et~al.(2024)Guo, Li, Li, Du, Wang, Wang, Chen, and
   Yu]{guo2025vec2wav2}
 Yiwei Guo, Zhihan Li, Junjie Li, Chenpeng Du, Hankun Wang, Shuai Wang, Xie
   Chen, and Kai Yu.
 \newblock {vec2wav 2.0}: Advancing voice conversion via discrete token
   vocoders.
-\newblock \emph{arXiv preprint arXiv:2409.01995}, 2025.
+\newblock \emph{arXiv preprint arXiv:2409.01995}, 2024.
 
 \bibitem[Ju et~al.(2024)Ju, Wang, Shen, Tan, Xin, Yang, Liu, Leng, Song, Tang,
   Wu, Qin, Li, Ye, Zhang, Bian, He, Li, and Zhao]{ju2024naturalspeech3}
@@ -105,10 +105,11 @@ Guobin Ma, Yuxuan Xia, Yuepeng Jiang, Dake Guo, Hanke Xie, Jingbin Hu, Yanbo
 \newblock \emph{arXiv preprint arXiv:2606.09050 (accepted at INTERSPEECH)},
   2026.
 
-\bibitem[Aznar(2026)]{hsvc2026}
+\bibitem[Aznar(2026{\natexlab{a}})]{hsvc2026}
 Pascal Aznar.
-\newblock {HSVC}: Causal harmonic-spectral voice conversion at {48\,kHz}.
-\newblock Software repository, AI Hispano, 2026.
+\newblock {HSVC}: Harmonic--spectral voice conversion.
+\newblock Technical report and software repository, AI Hispano,
+  2026{\natexlab{a}}.
 \newblock URL \url{https://github.com/IAHispano/HSVC}.
 
 \bibitem[Nieradzik(2026)]{nieradzik2026pitchbenchmark}
@@ -117,10 +118,12 @@ Lars Nieradzik.
 \newblock Software repository and benchmark dataset, 2026.
 \newblock URL \url{https://github.com/lars76/pitch-benchmark}.
 
-\bibitem[{AI Hispano}(2026)]{vcbenchmark2026}
-{AI Hispano}.
-\newblock {vc-benchmark}: Reproducible voice conversion evaluation suite.
-\newblock Software repository, 2026.
+\bibitem[Aznar(2026{\natexlab{b}})]{vcbenchmark2026}
+Pascal Aznar.
+\newblock {vc-benchmark}: A multi-paradigm, multi-condition, and forensic
+  benchmark for speech and singing voice conversion.
+\newblock Software repository and companion report, AI Hispano,
+  2026{\natexlab{b}}.
 \newblock URL \url{https://github.com/IAHispano/vc-benchmark}.
 
 \bibitem[Yamagishi et~al.(2019)Yamagishi, Veaux, and

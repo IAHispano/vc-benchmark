@@ -24,6 +24,7 @@ from vc_benchmark.metrics import (
     click_crest_delta_db,
     comb_200hz_prominence_db,
     composite_vc_score,
+    composite_vc_score_nof0,
     hf_bandwidth_ratio_db,
     integrated_lufs,
     pauses_leak_dbfs,
@@ -80,6 +81,8 @@ def test_acoustic_metrics():
 
     score = composite_vc_score({"contentvec_sim": 0.95, "pitch_f1_50c": 0.98, "rms_corr": 0.97, "sv_target": 0.85})
     assert 80.0 < score <= 100.0
+    score_nof0 = composite_vc_score_nof0({"contentvec_sim": 0.95, "pitch_f1_50c": 0.0, "rms_corr": 0.97, "sv_target": 0.85})
+    assert 80.0 < score_nof0 <= 100.0
 
 
 def test_stats():

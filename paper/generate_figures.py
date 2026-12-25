@@ -6,6 +6,7 @@ despined hairline grids, and callout pills)."""
 
 from __future__ import annotations
 
+import gzip
 import json
 import sys
 from pathlib import Path
@@ -50,6 +51,7 @@ from plot_style import (
 )
 
 PAPER = Path(__file__).resolve().parent
+DATA = PAPER / "data"
 FIGS = PAPER / "figures"
 FIGS.mkdir(parents=True, exist_ok=True)
 S1_DIR = REPO / "results_rigorous/suite1_matrix"
@@ -84,6 +86,9 @@ HSVC_CMAP = mcolors.LinearSegmentedColormap.from_list(
 
 
 def load_jsonl(p: Path):
+    if p.suffix == ".gz":
+        with gzip.open(p, "rt", encoding="utf-8") as f:
+            return [json.loads(line) for line in f if line.strip()]
     return [json.loads(line) for line in p.open(encoding="utf-8") if line.strip()]
 
 
@@ -320,7 +325,7 @@ def fig4_significance_and_pareto(s1, speed):
     for sp in ("top", "right", "bottom", "left"):
         ax1.spines[sp].set_color(C_CARD_EDGE)
         ax1.spines[sp].set_visible(True)
-    panel_header(ax1, "A", "Pairwise Holm-Bonferroni Significance (a=0.05)", accent=C_NAVY, y=1.03, fontsize=8.8)
+    panel_header(ax1, "A", r"Pairwise Holm-Bonferroni Significance ($\alpha$=0.05)", accent=C_NAVY, y=1.03, fontsize=8.8)
     for i in range(n):
         for j in range(n):
             if i == j:
@@ -335,22 +340,22 @@ def fig4_significance_and_pareto(s1, speed):
     style_axes_clean(ax2, grid_axis="both")
     sp_models = speed["models"]
     offsets = {
-        "HSVC V5 (48k, Multi-Spk)": (-7, 6, "right"),
-        "HSVC V5 One-Shot (48k)": (-7, -11, "right"),
+        "HSVC V5 (48k, Multi-Spk)": (-8, 8, "right"),
+        "HSVC V5 One-Shot (48k)": (-8, -12, "right"),
         "YingMusic-SVC (44.1k, 25 ODE)": (6, 5, "left"),
         "Seed-VC Singing (44.1k, 25 ODE)": (6, -10, "left"),
         "HierSpeech++ (48k)": (6, 3, "left"),
         "FACodec v2 (16k)": (6, 4, "left"),
-        "FreeSVC (24k)": (-6, 5, "right"),
+        "FreeSVC (24k)": (-6, 6, "right"),
         "Seed-VC Speech (22k, 25 ODE)": (6, 8, "left"),
         "Chatterbox S3Gen (24k)": (6, -12, "left"),
-        "FreeVC-24 (24k)": (-6, -10, "right"),
-        "OpenVoice v2 (22k)": (-6, -9, "right"),
+        "FreeVC-24 (24k)": (-6, -11, "right"),
+        "OpenVoice v2 (22k)": (-6, -10, "right"),
         "vec2wav 2.0 (24k)": (-6, -9, "right"),
         "MeanVC 2 (1-NFE, 16k)": (6, 4, "left"),
         "MeanVC 2 (3-NFE, 16k)": (0, -12, "left"),
-        "kNN-VC (16k)": (-6, 4, "right"),
-        "LinearVC (16k)": (-6, -10, "right"),
+        "kNN-VC (16k)": (-6, 5, "right"),
+        "LinearVC (16k)": (-6, -11, "right"),
     }
     for m in models:
         vc = float(np.nanmean([r["vc_score"] for r in s1 if r["model"] == m]))
@@ -399,10 +404,23 @@ def fig4_significance_and_pareto(s1, speed):
 
 
 def main():
-    s1 = load_jsonl(S1_DIR / "accuracy_results.jsonl")
-    s2 = load_jsonl(S2_DIR / "accuracy_results.jsonl")
-    stress = json.load(open(S1_DIR / "stress_results.json"))
-    speed = json.load(open(S1_DIR / "speed_results.json"))
+    s1_path = S1_DIR / "accuracy_results.jsonl"
+    if not s1_path.exists():
+        s1_path = DATA / "suite1_accuracy_results.jsonl.gz"
+    s2_path = S2_DIR / "accuracy_results.jsonl"
+    if not s2_path.exists():
+        s2_path = DATA / "suite2_pitch_shift_results.jsonl.gz"
+    stress_path = S1_DIR / "stress_results.json"
+    if not stress_path.exists():
+        stress_path = DATA / "suite1_stress_results.json"
+    speed_path = S1_DIR / "speed_results.json"
+    if not speed_path.exists():
+        speed_path = DATA / "suite1_speed_results.json"
+
+    s1 = load_jsonl(s1_path)
+    s2 = load_jsonl(s2_path)
+    stress = json.load(open(stress_path, encoding="utf-8"))
+    speed = json.load(open(speed_path, encoding="utf-8"))
 
     fig1_robustness_and_domains(s1)
     fig2_pitch_transposition(s2)
