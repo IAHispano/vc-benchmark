@@ -105,6 +105,13 @@ def verify_suite_numbers() -> None:
     rvc = json.loads((DATA_DIR / "p225_hsvc_v411_vs_rvc.json").read_text(encoding="utf-8"))
     assert abs(rvc["screen_128"]["rvc_200e_rmvpe"]["en_52"]["wer"] - 7.85) < 0.02
     assert abs(rvc["screen_128"]["rvc_200e_rmvpe"]["es_40"]["wer"] - 20.89) < 0.02
+
+    shiro_v3 = json.loads((DATA_DIR / "p225_shiro_v3_screen.json").read_text(encoding="utf-8"))
+    assert abs(shiro_v3["metrics"]["shiro_v3_ft_8step_ir75"]["en"]["wer"] - 8.43) < 0.02
+    assert abs(shiro_v3["metrics"]["shiro_v3_ft_8step_ir0"]["es"]["wer"] - 13.40) < 0.02
+    v52 = json.loads((DATA_DIR / "p225_hsvc_v52_ablation.json").read_text(encoding="utf-8"))
+    assert abs(v52["phaseA_zero_retrain_inference"]["metrics"]["v5_tta2x_ir0"]["en"]["wer"] - 6.98) < 0.02
+    assert v52["phaseB2_strong_deleak_ft"]["metrics"]["v52_deleak_ir0"]["singers"]["we"] > 0.50
     print("[OK] Verified Suite 1 (4,320), Suite 2 (448), VC-NoF0 significance, & Suite 3 numbers")
 
 

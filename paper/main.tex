@@ -137,13 +137,13 @@ Inspired by the factorial rigor of \texttt{pitch-benchmark}~\citep{nieradzik2026
 \toprule
 \textbf{Implementation Key} & \textbf{Paradigm} & \textbf{Upstream Repo (Pinned Commit)} & \textbf{Streaming} & \textbf{Native SR} & \textbf{Suites} \\
 \midrule
-\texttt{hsvc\_v5}$^\dagger$ & Causal Harmonic-Spectral iSTFT + SpIn-v2 & \texttt{IAHispano/HSVC} (\texttt{v5.0.0}) & Causal 80\,ms & 48\,kHz & 1, 2, 3 \\
+\texttt{hsvc\_v5}$^\dagger$ & Causal Harmonic-Spectral iSTFT + SpIn-v2 & \texttt{IAHispano/HSVC} (\texttt{v5.0--v5.2}) & Causal 80\,ms & 48\,kHz & 1, 2, 3 \\
 \rowdiv
-\texttt{hsvc\_v5\_oneshot}$^\dagger$ & Causal Harmonic-Spectral + 2.6M RefEnc & \texttt{IAHispano/HSVC} (\texttt{v5.0.0}) & Causal 80\,ms & 48\,kHz & 1, 2, 3 \\
+\texttt{hsvc\_v5\_oneshot}$^\dagger$ & Causal Harmonic-Spectral + 2.6M RefEnc & \texttt{IAHispano/HSVC} (\texttt{v5.0--v5.2}) & Causal 80\,ms & 48\,kHz & 1, 2, 3 \\
 \rowdiv
 \texttt{rvc\_v2}$^\dagger$ & VITS + NSF-HiFi-GAN + FAISS & \texttt{IAHispano/Applio} (\texttt{7953342e}) & Chunked SOLA & 48\,kHz & 3 (FT) \\
 \rowdiv
-\texttt{shiro\_rvc} & Rectified Flow + Nagi2 Vocoder & \texttt{ShiromiyaG/ShiroRVC} (\texttt{main}) & Offline & 44.1\,kHz & 3 (FT) \\
+\texttt{shiro\_rvc} & Rectified Flow v1/v3 + Nagi2 / Nagi-STFT & \texttt{ShiromiyaG/ShiroRVC} (\texttt{d6c91fa}) & Offline & 44.1 / 48\,kHz & 3 (FT/ZS) \\
 \rowdiv
 \texttt{yingmusic\_svc} & Flow-GRPO RL DiT + BigVGAN v2 (25 ODE) & \texttt{GiantAILab/YingMusic-SVC} (\texttt{4974a80}) & Offline & 44.1\,kHz & 1, 2, 3 \\
 \rowdiv
@@ -374,14 +374,14 @@ Cross-utterance ITU-R BS.1770-4 loudness standard deviation spans 3.19--9.89\,dB
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.98\textwidth,height=1.37in,keepaspectratio]{figures/fig_forensics_battery.pdf}
+  \includegraphics[width=0.98\textwidth,height=1.28in,keepaspectratio]{figures/fig_forensics_battery.pdf}
   \caption{\textbf{Acoustic Forensics and Loudness Spread (Suite 1).} (a) Pure silence vs.\ inter-phrase pause suppression ($-$dBFS, higher = quieter). (b) Spurious voicing rate on pure pink noise. (c) Cross-utterance ITU-R BS.1770-4 loudness SD across 270 paired conversions/model.}
   \label{fig:forensics}
 \end{figure*}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.95\textwidth,height=1.35in,keepaspectratio]{figures/fig_pitch_transposition.pdf}
+  \includegraphics[width=0.95\textwidth,height=1.26in,keepaspectratio]{figures/fig_pitch_transposition.pdf}
   \caption{\textbf{Suite 2 Pitch-Transposition Stress Test (448 evaluations).} (a) Pitch F1@50\,c with 95\% bootstrap CIs across $[-6, +12]$\,st. (b) Octave-folding error rate (\%) illustrating severe $+12$\,st collapse across external F0-conditioned paradigms.}
   \label{fig:pitch}
 \end{figure*}
@@ -392,7 +392,8 @@ Cross-utterance ITU-R BS.1770-4 loudness standard deviation spans 3.19--9.89\,dB
 \label{tab:suite2}
 \scriptsize
 \setlength{\tabcolsep}{3.0pt}
-\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{0.72}
+\resizebox{0.92\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrr@{}}
 \toprule
 \textbf{System} & \textbf{VC Score $\uparrow$} & \textbf{B/L/U} & \multicolumn{2}{c}{\textbf{$-$6\,st}} & \multicolumn{2}{c}{\textbf{0\,st}} & \multicolumn{2}{c}{\textbf{+6\,st}} & \multicolumn{2}{c}{\textbf{+12\,st (Oct Up)}} \\
@@ -423,7 +424,8 @@ Seed-VC Speech (Non-F0 Ctrl) & 47.8 $\pm$ 2.9 & 0/6/0 & 0.018 & 11.9 & 0.025 & 8
 \label{tab:suite3}
 \scriptsize
 \setlength{\tabcolsep}{2.6pt}
-\resizebox{\textwidth}{!}{%
+\renewcommand{\arraystretch}{0.68}
+\resizebox{0.95\textwidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrrr@{}}
 \toprule
 \textbf{System} & \textbf{Mode} & \textbf{SR} & \textbf{EN WER $\downarrow$} & \textbf{ES WER $\downarrow$} & \textbf{EN WL $\uparrow$} & \textbf{EN We $\uparrow$} & \textbf{ES We $\uparrow$} & \textbf{Sg WL $\uparrow$} & \textbf{Sg F1 $\uparrow$} & \textbf{Comb $\downarrow$} \\
@@ -432,17 +434,23 @@ Seed-VC Speech (Non-F0 Ctrl) & 47.8 $\pm$ 2.9 & 0/6/0 & 0.018 & 11.9 & 0.025 & 8
 \rowdiv
 RVC v2 (200e, \texttt{ir=0.75})$^\dagger$ & FT & 48k & 7.85\% & 20.89\% & \textbf{0.919} & \textbf{0.730} & \textbf{0.712} & \textbf{0.844} & 0.914 & 5.34 \\
 \rowdiv
-ShiroRVC Nagi2 (\texttt{ir=0.75}) & FT & 44.1k & 6.69\% & 18.36\% & 0.896 & 0.655 & 0.639 & 0.780 & 0.953 & 1.43 \\
+ShiroRVC Nagi2 (v1, \texttt{ir=0.75}) & FT & 44.1k & 6.69\% & 18.36\% & 0.896 & 0.655 & 0.639 & 0.780 & 0.953 & 1.43 \\
+\rowdiv
+ShiroRVC v3 (8st, \texttt{ir=0.0 / 0.75}) & FT & 48k & 9.01 / 8.43\% & 13.40 / 18.62\% & 0.844 / 0.905 & 0.600 / 0.646 & 0.549 / 0.618 & 0.759 / 0.776 & 0.955 & $-$1.94$^\ddagger$ \\
 \rowdiv
 HSVC v4.1 CVec (100e, \texttt{ir=0.75})$^\dagger$ & FT & 48k & 7.27\% & 17.75\% & 0.906 & 0.666 & 0.630 & 0.820 & 0.951 & 2.88 \\
 \rowdiv
 HSVC V5 (100e, \texttt{ir=0.0 / 0.30})$^\dagger$ & FT & 48k & 7.27 / 7.56\% & 13.84 / 15.40\% & 0.845 / 0.867 & 0.623 / 0.639 & 0.591 / 0.621 & 0.771 / 0.787 & 0.953 & \textbf{$-$1.79} \\
 \rowdiv
 HSVC V5 (100e, \texttt{ir=0.75})$^\dagger$ & FT & 48k & 7.85\% & 29.68\% & 0.903 & 0.658 & 0.683 & 0.829 & 0.952 & \textbf{$-$1.79} \\
+\rowdiv
+HSVC V5.2 De-Leak (\texttt{ir=0 / Emb4k})$^\dagger$ & FT & 48k & 8.14 / 11.63\% & 14.97 / 23.67\% & 0.854 / 0.905 & 0.645 / 0.673 & 0.614 / 0.672 & 0.782 / 0.824 & 0.953 & $-$0.62$^\ddagger$ \\
 \midrule
 \multicolumn{11}{l}{\textit{Zero-Shot / One-Shot Systems (disjoint 10\,s \texttt{p225} training reference only)}} \\
 \rowdiv
 HSVC V5 One-Shot$^\dagger$ & ZS & 48k & 7.56\% & 13.58\% & 0.764 & 0.331 & 0.236 & 0.720 & \textbf{0.958} & 4.10 \\
+\rowdiv
+ShiroRVC v3 Zero-Shot (8-step) & ZS & 48k & \textbf{5.81\%} & 13.32\% & 0.714 & 0.148 & 0.151 & 0.707 & \textbf{0.958} & $-$0.98$^\ddagger$ \\
 \rowdiv
 YingMusic-SVC (25 ODE) & ZS & 44.1k & 9.59\% & \textbf{12.18\%} & 0.824 & 0.544 & 0.518 & 0.754 & 0.911 & 2.81 \\
 \rowdiv
@@ -462,7 +470,7 @@ vec2wav 2.0 & ZS & 24k & 15.41\% & 25.67\% & 0.858 & 0.587 & 0.576 & 0.770 & 0.0
 \rowdiv
 FACodec v2 & ZS & 16k & 10.47\% & 17.49\% & 0.818 & 0.496 & 0.456 & 0.746 & 0.420 & 4.86 \\
 \rowdiv
-FreeVC-24 & ZS & 24k & \textbf{6.10\%} & 16.28\% & 0.848 & 0.623 & 0.607 & 0.780 & 0.042 & 2.54 \\
+FreeVC-24 & ZS & 24k & 6.10\% & 16.28\% & 0.848 & 0.623 & 0.607 & 0.780 & 0.042 & 2.54 \\
 \rowdiv
 kNN-VC & ZS & 16k & 10.17\% & 15.14\% & 0.885 & 0.607 & 0.578 & 0.826 & 0.058 & 3.96 \\
 \rowdiv
@@ -470,6 +478,7 @@ LinearVC & ZS & 16k & 13.66\% & 20.19\% & 0.881 & 0.560 & 0.572 & 0.789 & 0.052 
 \rowdiv
 OpenVoice v2 & ZS & 22k & 13.37\% & 21.58\% & 0.860 & 0.533 & 0.571 & 0.790 & 0.060 & 3.95 \\
 \bottomrule
+\multicolumn{11}{@{}l@{}}{\scriptsize $^\ddagger$EN-corpus mean cepstral 5\,ms comb prominence (dB); both ShiroRVC v3 (123.1M, 17.5--18.9$\times$\,RT) and HSVC V5.2 (21.8M, 81--83$\times$\,RT) hit $-240$\,dBFS silence.}
 \end{tabular}%
 }
 \end{table*}
@@ -484,7 +493,7 @@ No single paradigm dominates every axis, underscoring why multi-axis evaluation 
   \item \textbf{Clean-speech intelligibility (ASR):} \texttt{FreeVC-24} achieves the lowest zero-shot English WER (6.10\%), \texttt{ShiroRVC Nagi2} leads fine-tuned English WER (6.69\%), and \texttt{YingMusic-SVC} leads cross-lingual Spanish WER (12.18\%).
   \item \textbf{Bandwidth, comb, and dereverberation:} \texttt{HierSpeech++} retains the highest 8--16\,kHz sweep energy ($-21.7$\,dB); \texttt{Seed-VC Singing} exhibits the lowest 200\,Hz comb prominence (0.11\,dB) and strongest degradation resilience ($-6.6$ drop) alongside 0.0\% pink-noise voicing, at $3.4\times$\,RT offline speed.
   \item \textbf{Throughput and VRAM:} \texttt{kNN-VC} (126.0$\times$\,RT), \texttt{LinearVC} (114.6$\times$\,RT), \texttt{OpenVoice v2} (109.9$\times$\,RT, lowest VRAM at 429\,MiB), and \texttt{FreeSVC} (107.7$\times$\,RT) achieve the highest raw throughput, though all operate at 16--24\,kHz offline.
-  \item \textbf{Composite multi-domain, pitch, and streaming balance:} Under the 35/25/15/25 composite weighting, \texttt{HSVC V5 Multi-Spk} (67.8) and \texttt{One-Shot} (67.6) tie for first (14--0 Holm--Bonferroni) alongside 78--79$\times$\,RT throughput, 9.9/14.4\,ms causal 80\,ms streaming, $-240$\,dBFS silence, and 1.23\,dB LUFS SD (Multi-Spk), while under pitch-agnostic \textbf{VC-NoF0} the top six systems narrow to a 2.0-point band (\texttt{HSVC V5} 64.2, \texttt{YingMusic-SVC} 63.4, \texttt{HSVC V5 One-Shot} 63.3, \texttt{Seed-VC Speech} 63.1, \texttt{Seed-VC Singing} 62.3, \texttt{Chatterbox S3Gen} 62.2), and fine-tuning (\Cref{tab:suite3}) closes \texttt{HSVC V5}'s speaker-similarity gap to within 0.015--0.016 WavLM-SV of \texttt{RVC v2 (200e)}.
+  \item \textbf{Composite multi-domain, pitch, and streaming balance:} Under the 35/25/15/25 composite weighting, \texttt{HSVC V5 Multi-Spk} (67.8) and \texttt{One-Shot} (67.6) tie for first (14--0 Holm--Bonferroni) alongside 78--79$\times$\,RT throughput, 9.9/14.4\,ms causal 80\,ms streaming, $-240$\,dBFS silence, and 1.23\,dB LUFS SD (Multi-Spk), while under pitch-agnostic \textbf{VC-NoF0} the top six systems narrow to a 2.0-point band (\texttt{HSVC V5} 64.2, \texttt{YingMusic-SVC} 63.4, \texttt{HSVC V5 One-Shot} 63.3, \texttt{Seed-VC Speech} 63.1, \texttt{Seed-VC Singing} 62.3, \texttt{Chatterbox S3Gen} 62.2), and fine-tuning (\Cref{tab:suite3}) closes \texttt{HSVC V5}'s speaker-similarity gap to within 0.015--0.016 WavLM-SV of \texttt{RVC v2 (200e)}; notably, 48\,kHz \texttt{ShiroRVC Flow v3} (123.1\,M offline, 17.5--18.9$\times$\,RT) matches $-240$\,dBFS silence and comb-free synthesis with strong \texttt{ir=0} singing WeSpeaker ($0.536$) and cross-lingual ES WER ($13.4$--$18.6\%$), whereas \texttt{HSVC V5.2 De-Leak} (21.8\,M causal, 81--83$\times$\,RT) leads EN/ES WeSpeaker ($0.645$--$0.676$ vs.\ $0.600$--$0.646$), singing WavLM ($0.824$ vs.\ $0.776$), $+12$\,st F1 ($0.862$ vs.\ $0.782$), and throughput ($4.5\times$ faster).
 \end{itemize}
 
 % =============================================================================
@@ -510,7 +519,7 @@ We introduced \texttt{vc-benchmark}, an open, process-isolated, statistically ri
 
 \newpage
 {\scriptsize
-\setlength{\bibsep}{0.1pt}
+\setlength{\bibsep}{0pt}
 \bibliographystyle{unsrtnat}
 \bibliography{references}
 }
